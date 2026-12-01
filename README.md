@@ -91,14 +91,17 @@ logger:
 > [!IMPORTANT]
 > This is a HACS custom integration — not a Home Assistant Add-on. Don't try to add this repository as an add-on in Home Assistant.
 > 
-> The IMHO simplest way to install this integration is via the two buttons below ('_OPEN HACS REPOSITORY ON MY HA_' and '_ADD INTEGRATION TO MY HA_').
-
-
 ### Via [HACS](https://hacs.xyz/)
 <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=jjjonesjr33&repository=petlibro&category=integration" target="_blank"><img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Open your Home Assistant instance and open a repository inside the Home Assistant Community Store." /></a>
 
+1. Open the PETLIBRO repository using the button above, or search for PETLIBRO in your Home Assistant Marketplace.
+2. Select **Download** or **Install**. If Marketplace opens the PETLIBRO account form, continue there.
+3. If your installer requests a restart, restart Home Assistant, then continue with **Configuration** below.
+
 ## Configuration
 <a href="https://my.home-assistant.io/redirect/config_flow_start/?domain=petlibro" target="_blank"><img src="https://my.home-assistant.io/badges/config_flow_start.svg" alt="Open your Home Assistant instance and start setting up a new integration." /></a>
+
+If Home Assistant says that PETLIBRO does not support configuration via the UI, first verify that the integration is installed. If the installer requested a restart, complete it before opening the setup form again. The configuration button opens the setup form for an already installed component.
 
 - Enter your credentials.
 
