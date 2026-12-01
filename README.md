@@ -95,13 +95,13 @@ logger:
 <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=jjjonesjr33&repository=petlibro&category=integration" target="_blank"><img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Open your Home Assistant instance and open a repository inside the Home Assistant Community Store." /></a>
 
 1. Open the PETLIBRO repository using the button above, or search for PETLIBRO in your Home Assistant Marketplace.
-2. Download or install the integration, then restart Home Assistant so it loads the new component.
-3. Once Home Assistant is back online, continue with **Configuration** below.
+2. Select **Download** or **Install**. If Marketplace opens the PETLIBRO account form, continue there.
+3. If your installer requests a restart, restart Home Assistant, then continue with **Configuration** below.
 
 ## Configuration
 <a href="https://my.home-assistant.io/redirect/config_flow_start/?domain=petlibro" target="_blank"><img src="https://my.home-assistant.io/badges/config_flow_start.svg" alt="Open your Home Assistant instance and start setting up a new integration." /></a>
 
-If Home Assistant says that PETLIBRO does not support configuration via the UI, first verify that you installed the integration and restarted Home Assistant. The configuration button opens the setup form for an already installed component.
+If Home Assistant says that PETLIBRO does not support configuration via the UI, first verify that the integration is installed. If the installer requested a restart, complete it before opening the setup form again. The configuration button opens the setup form for an already installed component.
 
 - Enter your credentials.
 
