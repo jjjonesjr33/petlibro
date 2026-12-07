@@ -319,9 +319,6 @@
             "today_fountain_drinking_time": {
                 "name": "Today's Fountain Drinking Time"
             },
-            "feeding_mode": {
-                "name": "Feeding Mode"
-            },
             "radar_sensing_level": {
                 "name": "Radar Sensing Level"
             },
@@ -470,12 +467,6 @@
             },
             "feeding_plan_today_disable_all": {
                 "name": "Disable Today's Feeding Schedule"
-            },
-            "free_feeding_mode": {
-                "name": "Enable Free Feeding (Smart Feed)"
-            },
-            "plan_feeding_mode": {
-                "name": "Enable Feeding Plan Mode"
             }
         },
         "binary_sensor": {
@@ -623,6 +614,9 @@
             },
             "feeding_plan_today_select": {
                 "name": "Today's Feeding Plan"
+            },
+            "feeding_mode": {
+                "name": "Feeding Mode"
             },
             "vacuum_mode": {
                 "name": "Vacuum Mode"

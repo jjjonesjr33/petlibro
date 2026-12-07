@@ -1,5 +1,8 @@
 import aiohttp
 from logging import getLogger
+from zoneinfo import ZoneInfo
+
+from homeassistant.util import dt as dt_util
 
 from ...exceptions import PetLibroAPIError
 from .granary_smart_camera_feeder import GranarySmartCameraFeeder
@@ -50,6 +53,100 @@ class Granary2VisionFeeder(GranarySmartCameraFeeder):
         except PetLibroAPIError as err:
             self.update_data({"dataRealInfo": {}})
             _LOGGER.error(f"Error refreshing data real info for Granary2VisionFeeder: {err}")
+
+        try:
+            calendar_today = await self.api.device_feeding_plan_calendar_today(self.serial)
+            self.update_data({
+                "calendarFeedingPlanToday": calendar_today or {},
+            })
+        except PetLibroAPIError as err:
+            _LOGGER.error(f"Error refreshing calendar today feeding plan for Granary2VisionFeeder: {err}")
+
+        try:
+            calendar_list = await self.api.device_feeding_plan_calendar_list(
+                self.serial, self._today_execution_day()
+            )
+            plans = (
+                calendar_list.get("plans", [])
+                if isinstance(calendar_list, dict)
+                else (calendar_list or [])
+            )
+            self.update_data({
+                "calendarFeedingPlan": self._normalize_calendar_plans(plans),
+            })
+        except PetLibroAPIError as err:
+            _LOGGER.error(f"Error refreshing calendar feeding plan list for Granary2VisionFeeder: {err}")
+
+    def _device_timezone_name(self) -> str:
+        """Return the device's IANA timezone name, falling back to Home Assistant's timezone."""
+        for section in ("dataRealInfo", "realInfo"):
+            tz = (self._data.get(section) or {}).get("timezone")
+            if isinstance(tz, str) and tz:
+                return tz
+        return str(dt_util.DEFAULT_TIME_ZONE)
+
+    def _today_execution_day(self) -> str:
+        """Return today's YYYY-MM-DD date in the device's timezone."""
+        tz_name = self._device_timezone_name()
+        try:
+            return dt_util.now(ZoneInfo(tz_name)).strftime("%Y-%m-%d")
+        except Exception:
+            return dt_util.now().strftime("%Y-%m-%d")
+
+    def _normalize_calendar_plans(self, plans: list) -> list[dict]:
+        """Normalize calendar feeding plan entries to match the legacy plan schema."""
+        timezone = self._device_timezone_name()
+        meal_call_switch = bool(
+            self._data.get("dataRealInfo", {}).get("mealCallSwitch", False)
+        )
+        normalized: list[dict] = []
+        for plan in plans:
+            if not isinstance(plan, dict):
+                continue
+            plan_id = plan.get("id") or plan.get("planId")
+            if plan_id is None:
+                continue
+            normalized.append({
+                **plan,
+                "id": plan_id,
+                "timezone": plan.get("timezone") or timezone,
+                "repeatDay": plan.get("repeatDay") or "[]",
+                "enableAudio": plan.get("enableAudio", meal_call_switch),
+            })
+        return normalized
+
+    @property
+    def feeding_plan_state(self) -> bool:
+        """Return True when the device is in schedule-based ('PLAN') feeding mode."""
+        if self.feeding_mode is not None:
+            return self.feeding_mode == "PLAN"
+        return super().feeding_plan_state
+
+    @property
+    def enable_feeding_plan(self) -> bool:
+        """Return whether schedule-based feeding is currently active."""
+        return self.feeding_plan_state
+
+    @property
+    def feeding_plan_today_data(self) -> dict:
+        """Return today's feeding plan data from the calendar API."""
+        return self._data.get("calendarFeedingPlanToday", {})
+
+    @property
+    def feeding_plan_data(self) -> dict:
+        """Return the normalized calendar feeding plans keyed by string plan ID."""
+        return {
+            str(plan["id"]): plan
+            for plan in self._data.get("calendarFeedingPlan", [])
+            if isinstance(plan, dict) and "id" in plan
+        } or {}
+
+    @property
+    def get_next_feed(self) -> dict:
+        """Return the next scheduled feed when in PLAN mode, or empty in FREE mode."""
+        if self.feeding_mode == "FREE":
+            return {}
+        return super().get_next_feed
 
     @property
     def night_vision(self) -> str:
@@ -244,3 +341,40 @@ class Granary2VisionFeeder(GranarySmartCameraFeeder):
         except aiohttp.ClientError as err:
             _LOGGER.error(f"Failed to enable Plan feeding mode for {self.serial}: {err}")
             raise PetLibroAPIError(f"Error enabling Plan feeding mode: {err}")
+
+    async def feeding_plan_toggle(self, plan: dict) -> None:
+        """Enable or disable a feeding plan via the calendar API."""
+        execution_day = plan.get("executionDay") or self._today_execution_day()
+        await self.api.feeding_plan_calendar_enable(
+            self.serial,
+            plan["id"],
+            bool(plan.get("enable", True)),
+            execution_day,
+        )
+
+    async def feeding_plan_delete(self, plan_id: int) -> None:
+        """Remove a feeding plan via the calendar API."""
+        existing = self.feeding_plan_data.get(str(plan_id), {})
+        execution_day = existing.get("executionDay") or self._today_execution_day()
+        await self.api.feeding_plan_calendar_remove(self.serial, plan_id, execution_day)
+
+    async def feeding_plan_today_skip(self, plan_id: int, skip: bool) -> None:
+        """Skip or un-skip a feeding plan for today via the calendar API."""
+        await self.api.feeding_plan_calendar_enable(
+            self.serial,
+            plan_id,
+            not skip,
+            self._today_execution_day(),
+        )
+
+    async def feeding_plan_add(self, plan: dict) -> None:
+        """Create a new feeding plan via the calendar API."""
+        await self.api.feeding_plan_calendar_create(
+            self.serial, plan, self._today_execution_day()
+        )
+
+    async def feeding_plan_update(self, plan: dict) -> None:
+        """Update an existing feeding plan via the calendar API."""
+        await self.api.feeding_plan_calendar_update(
+            self.serial, plan, self._today_execution_day()
+        )

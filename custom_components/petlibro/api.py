@@ -579,6 +579,19 @@ class PetLibroAPI:
     async def device_feeding_plan_list(self, serial: str) -> List[Dict[str, Any]]:
         return await self.session.post_serial("/device/feedingPlan/list", serial)
 
+    async def device_feeding_plan_calendar_today(self, serial: str) -> Dict[str, Any]:
+        """Get today's feeding plan events via the calendar API (Granary 2 Vision)."""
+        return await self.session.post("/device/feeding/plan/calendar/today", json={
+            "deviceSn": serial,
+        })
+
+    async def device_feeding_plan_calendar_list(self, serial: str, execution_day: str) -> Dict[str, Any]:
+        """List feeding plans for a given day via the calendar API (Granary 2 Vision)."""
+        return await self.session.post("/device/feeding/plan/calendar/list", json={
+            "deviceSn": serial,
+            "executionDay": execution_day,
+        })
+
     async def device_wet_feeding_plan(self, serial: str) -> Dict[str, Any]:
         return await self.session.post_serial("/device/wetFeedingPlan/wetListV3", serial)
 
@@ -1676,6 +1689,60 @@ class PetLibroAPI:
         await self.session.post("/device/feedingPlan/enableTodayAll", json={
             "deviceSn": serial,
             "enable": enable,
+        })
+
+    async def feeding_plan_calendar_enable(
+        self, serial: str, plan_id: int, enable: bool, execution_day: str
+    ) -> None:
+        """Enable or disable a feeding plan via the calendar API (Granary 2 Vision)."""
+        await self.session.post("/device/feeding/plan/calendar/enable", json={
+            "deviceSn": serial,
+            "planId": plan_id,
+            "enable": enable,
+            "executionDay": execution_day,
+        })
+
+    async def feeding_plan_calendar_remove(
+        self, serial: str, plan_id: int, execution_day: str
+    ) -> None:
+        """Remove a feeding plan via the calendar API (Granary 2 Vision)."""
+        await self.session.post("/device/feeding/plan/calendar/remove", json={
+            "deviceSn": serial,
+            "planId": plan_id,
+            "executionDay": execution_day,
+        })
+
+    async def feeding_plan_calendar_create(
+        self, serial: str, plan: dict, start_execution_day: str
+    ) -> None:
+        """Create a new feeding plan via the calendar API (Granary 2 Vision)."""
+        await self.session.post("/device/feeding/plan/calendar/create", json={
+            "deviceSn": serial,
+            "executionTime": plan.get("executionTime"),
+            "grainNum": plan.get("grainNum"),
+            "label": plan.get("label", ""),
+            "leftGrainNum": plan.get("leftGrainNum", 0),
+            "rightGrainNum": plan.get("rightGrainNum", 0),
+            "petIds": plan.get("petIds", []),
+            "repeatDay": plan.get("repeatDay", "[]"),
+            "startExecutionDay": start_execution_day,
+        })
+
+    async def feeding_plan_calendar_update(
+        self, serial: str, plan: dict, start_execution_day: str
+    ) -> None:
+        """Update an existing feeding plan via the calendar API (Granary 2 Vision)."""
+        await self.session.post("/device/feeding/plan/calendar/update", json={
+            "deviceSn": serial,
+            "planId": plan["id"],
+            "executionTime": plan.get("executionTime"),
+            "grainNum": plan.get("grainNum"),
+            "label": plan.get("label", ""),
+            "leftGrainNum": plan.get("leftGrainNum", 0),
+            "rightGrainNum": plan.get("rightGrainNum", 0),
+            "petIds": plan.get("petIds", []),
+            "repeatDay": plan.get("repeatDay", "[]"),
+            "startExecutionDay": start_execution_day,
         })
 
 ## Added this to fix dupe logs

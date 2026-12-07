@@ -282,6 +282,57 @@ List all feeding plans.
 
 Today's feeding plan data...
 
+### POST /device/feeding/plan/calendar/today (Granary 2 Vision)
+
+Today's feeding plan events on calendar-based feeders (PLAF205). The legacy
+`/device/feedingPlan/todayNew` endpoint returns `plans: [], allSkipped: true` on these models.
+
+**Request:** `{"deviceSn": "<sn>"}`
+
+**Response:**
+```json
+{
+  "plans": [
+    {
+      "planId": 96722,
+      "executionTime": "06:30",
+      "grainNum": 1,
+      "leftGrainNum": 1,
+      "rightGrainNum": 0,
+      "label": "Breakfast",
+      "petIds": [],
+      "isRepeat": true,
+      "isOverride": false,
+      "state": 6,
+      "actualExecutionTime": null,
+      "execFailReason": null
+    }
+  ],
+  "allCompleted": false,
+  "allSkipped": false,
+  "hasPlan": true
+}
+```
+
+### POST /device/feeding/plan/calendar/list (Granary 2 Vision)
+
+List feeding plans for a specific day (`YYYY-MM-DD`).
+
+**Request:** `{"deviceSn": "<sn>", "executionDay": "2026-12-07"}`
+
+**Response:** Object containing a `plans` array with `planId`, `executionDay`, `executionTime`,
+`grainNum`, `leftGrainNum`, `rightGrainNum`, `label`, `petIds`, `isRepeat`, `repeatDay`,
+`startExecutionDay`, `endExecutionDay`, `isOverride`, and `enable`.
+
+### POST /device/feeding/plan/calendar/{create,update,remove,enable} (Granary 2 Vision)
+
+Calendar feeding plan mutations:
+- `/device/feeding/plan/calendar/create` — `deviceSn`, `executionTime`, `grainNum`, `label`, `leftGrainNum`, `rightGrainNum`, `petIds`, `repeatDay`, `startExecutionDay`
+- `/device/feeding/plan/calendar/update` — same fields plus `planId` (`executionDay` for single-day override vs `startExecutionDay` for this plan and following occurrences)
+- `/device/feeding/plan/calendar/remove` — `deviceSn`, `planId`, `executionDay`
+- `/device/feeding/plan/calendar/enable` — `deviceSn`, `planId`, `enable`, `executionDay`
+- `/device/feeding/plan/calendar/getPlanCalendar` — `deviceSn`, `startTime` (ms), `endTime` (ms) returning daily `planCount` entries
+
 ### POST /device/wetFeedingPlan/wetListV3
 
 Wet food (Polar) feeding plan.

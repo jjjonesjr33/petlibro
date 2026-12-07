@@ -401,6 +401,9 @@
             "manual_feed_quantity_cups": {
                 "name": "Quantité de nourriture manuelle"
             },
+            "feeding_mode": {
+                "name": "Mode d'alimentation"
+            },
             "pet_sex": {
                 "name": "Sexe",
                 "state": {

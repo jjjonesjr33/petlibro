@@ -126,8 +126,12 @@ class PetLibroBinarySensorEntity(PetLibroEntity[_DeviceT], BinarySensorEntity):
                 # Build lookup of today's feed states and data by planId
                 today_data = getattr(self.device, "feeding_plan_today_data", {})
                 today_plans = today_data.get("plans", []) if isinstance(today_data, dict) else []
-                today_state_map = {p["planId"]: p.get("state") for p in today_plans}
-                state_map = {1: "pending", 2: "to_be_skipped", 3: "dispensed", 4: "skipped", 5: "state_5", 6: "unknown"}
+                today_state_map = {
+                    p["planId"]: p.get("state")
+                    for p in today_plans
+                    if isinstance(p, dict) and "planId" in p
+                }
+                state_map = {0: "pending", 1: "pending", 2: "to_be_skipped", 3: "dispensed", 4: "skipped", 5: "state_5", 6: "unknown"}
                 schedule = []
                 seen_plan_ids = set()
                 # First pass: plans from the full schedule list
@@ -164,6 +168,8 @@ class PetLibroBinarySensorEntity(PetLibroEntity[_DeviceT], BinarySensorEntity):
                     })
                 # Second pass: today-only plans not in the full schedule (e.g. non-recurring one-time feeds)
                 for tp in today_plans:
+                    if not isinstance(tp, dict) or "planId" not in tp:
+                        continue
                     pid = tp["planId"]
                     if pid in seen_plan_ids:
                         continue
@@ -171,8 +177,8 @@ class PetLibroBinarySensorEntity(PetLibroEntity[_DeviceT], BinarySensorEntity):
                     state = state_map.get(raw_state, "unknown")
                     schedule.append({
                         "id": pid,
-                        "label": "",
-                        "time": tp.get("time"),
+                        "label": tp.get("label", ""),
+                        "time": tp.get("time") or tp.get("executionTime"),
                         **{
                             f"amount_{unit.symbol.lower()}": Unit.convert_feed(tp.get("grainNum", 0) * conv, None, unit, True)
                             for unit in VALID_UNIT_TYPES[API.FEED_UNIT] if unit
@@ -928,6 +934,7 @@ async def async_setup_entry(
         for device_type, entity_descriptions in DEVICE_BINARY_SENSOR_MAP.items()
         if isinstance(device, device_type)
         for description in entity_descriptions
+        if not (isinstance(device, Granary2VisionFeeder) and description.key == "feeding_schedule")
     ]
     disable_unsupported_entity_entries(hass, Platform.BINARY_SENSOR, entities)
 
