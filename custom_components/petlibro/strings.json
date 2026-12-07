@@ -29,9 +29,6 @@
   },
   "entity": {
     "sensor": {
-      "feeding_mode": {
-        "name": "Feeding Mode"
-      },
       "radar_sensing_level": {
         "name": "Radar Sensing Level"
       },
@@ -95,12 +92,9 @@
         "name": "Auto Stop Feed"
       }
     },
-    "button": {
-      "free_feeding_mode": {
-        "name": "Enable Free Feeding (Smart Feed)"
-      },
-      "plan_feeding_mode": {
-        "name": "Enable Feeding Plan Mode"
+    "select": {
+      "feeding_mode": {
+        "name": "Feeding Mode"
       }
     }
   }

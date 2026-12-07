@@ -300,9 +300,15 @@ DEVICE_BUTTON_MAP: dict[type[Device], list[PetLibroButtonEntityDescription]] = {
             name="Enable Selected Plan",
             set_fn=lambda _: None,
             select_key="feeding_plan_select",
-            plan_fn=lambda d, pid: d.api.feeding_plan_toggle(
-                d.serial,
-                {**d.feeding_plan_data.get(str(pid), {}), "id": pid, "enable": True},
+            plan_fn=lambda d, pid: (
+                d.feeding_plan_toggle(
+                    {**d.feeding_plan_data.get(str(pid), {}), "id": pid, "enable": True}
+                )
+                if hasattr(d, "feeding_plan_toggle")
+                else d.api.feeding_plan_toggle(
+                    d.serial,
+                    {**d.feeding_plan_data.get(str(pid), {}), "id": pid, "enable": True},
+                )
             ),
         ),
         PetLibroButtonEntityDescription[GranarySmartCameraFeeder](
@@ -312,9 +318,15 @@ DEVICE_BUTTON_MAP: dict[type[Device], list[PetLibroButtonEntityDescription]] = {
             name="Disable Selected Plan",
             set_fn=lambda _: None,
             select_key="feeding_plan_select",
-            plan_fn=lambda d, pid: d.api.feeding_plan_toggle(
-                d.serial,
-                {**d.feeding_plan_data.get(str(pid), {}), "id": pid, "enable": False},
+            plan_fn=lambda d, pid: (
+                d.feeding_plan_toggle(
+                    {**d.feeding_plan_data.get(str(pid), {}), "id": pid, "enable": False}
+                )
+                if hasattr(d, "feeding_plan_toggle")
+                else d.api.feeding_plan_toggle(
+                    d.serial,
+                    {**d.feeding_plan_data.get(str(pid), {}), "id": pid, "enable": False},
+                )
             ),
         ),
         PetLibroButtonEntityDescription[GranarySmartCameraFeeder](
@@ -324,7 +336,11 @@ DEVICE_BUTTON_MAP: dict[type[Device], list[PetLibroButtonEntityDescription]] = {
             name="Delete Selected Plan",
             set_fn=lambda _: None,
             select_key="feeding_plan_select",
-            plan_fn=lambda d, pid: d.api.feeding_plan_delete(d.serial, pid),
+            plan_fn=lambda d, pid: (
+                d.feeding_plan_delete(pid)
+                if hasattr(d, "feeding_plan_delete")
+                else d.api.feeding_plan_delete(d.serial, pid)
+            ),
         ),
         PetLibroButtonEntityDescription[GranarySmartCameraFeeder](
             key="feeding_plan_skip_today",
@@ -333,7 +349,11 @@ DEVICE_BUTTON_MAP: dict[type[Device], list[PetLibroButtonEntityDescription]] = {
             name="Skip Selected Plan Today",
             set_fn=lambda _: None,
             select_key="feeding_plan_today_select",
-            plan_fn=lambda d, pid: d.api.feeding_plan_today_skip(d.serial, pid, skip=True),
+            plan_fn=lambda d, pid: (
+                d.feeding_plan_today_skip(pid, skip=True)
+                if hasattr(d, "feeding_plan_today_skip")
+                else d.api.feeding_plan_today_skip(d.serial, pid, skip=True)
+            ),
         ),
         PetLibroButtonEntityDescription[GranarySmartCameraFeeder](
             key="feeding_plan_unskip_today",
@@ -342,7 +362,11 @@ DEVICE_BUTTON_MAP: dict[type[Device], list[PetLibroButtonEntityDescription]] = {
             name="Un-skip Selected Plan Today",
             set_fn=lambda _: None,
             select_key="feeding_plan_today_select",
-            plan_fn=lambda d, pid: d.api.feeding_plan_today_skip(d.serial, pid, skip=False),
+            plan_fn=lambda d, pid: (
+                d.feeding_plan_today_skip(pid, skip=False)
+                if hasattr(d, "feeding_plan_today_skip")
+                else d.api.feeding_plan_today_skip(d.serial, pid, skip=False)
+            ),
         ),
         PetLibroButtonEntityDescription[GranarySmartCameraFeeder](
             key="feeding_plan_today_enable_all",
@@ -360,20 +384,6 @@ DEVICE_BUTTON_MAP: dict[type[Device], list[PetLibroButtonEntityDescription]] = {
         ),
     ],
     Granary2VisionFeeder: [
-        PetLibroButtonEntityDescription[Granary2VisionFeeder](
-            key="free_feeding_mode",
-            translation_key="free_feeding_mode",
-            icon="mdi:autorenew",
-            set_fn=lambda device: device.set_free_feeding_mode(),
-            name="Enable Free Feeding (Smart Feed)"
-        ),
-        PetLibroButtonEntityDescription[Granary2VisionFeeder](
-            key="plan_feeding_mode",
-            translation_key="plan_feeding_mode",
-            icon="mdi:calendar-clock",
-            set_fn=lambda device: device.set_plan_feeding_mode(),
-            name="Enable Feeding Plan Mode"
-        ),
     ],
     OneRFIDSmartFeeder: [
         PetLibroButtonEntityDescription[OneRFIDSmartFeeder](
@@ -892,6 +902,13 @@ class PetLibroButtonEntity(PetLibroEntity[_DeviceT], ButtonEntity):
             )
 
 
+_GRANARY_2_VISION_EXCLUDED_BUTTONS = frozenset({
+    "enable_feeding_plan",
+    "disable_feeding_plan",
+    "feeding_plan_today_enable_all",
+    "feeding_plan_today_disable_all",
+})
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -918,6 +935,10 @@ async def async_setup_entry(
         for device_type, entity_descriptions in DEVICE_BUTTON_MAP.items()
         if isinstance(device, device_type)
         for description in entity_descriptions
+        if not (
+            isinstance(device, Granary2VisionFeeder)
+            and description.key in _GRANARY_2_VISION_EXCLUDED_BUTTONS
+        )
     ]
 
     if not entities:

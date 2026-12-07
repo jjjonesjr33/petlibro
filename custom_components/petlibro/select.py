@@ -30,6 +30,7 @@ from .devices.feeders.feeder import Feeder
 from .devices.feeders.air_smart_feeder import AirSmartFeeder
 from .devices.feeders.granary_smart_feeder import GranarySmartFeeder
 from .devices.feeders.granary_smart_camera_feeder import GranarySmartCameraFeeder
+from .devices.feeders.granary_2_vision_feeder import Granary2VisionFeeder
 from .devices.feeders.one_rfid_smart_feeder import OneRFIDSmartFeeder
 from .devices.feeders.polar_wet_food_feeder import PolarWetFoodFeeder
 from .devices.feeders.space_smart_feeder import SpaceSmartFeeder
@@ -192,6 +193,9 @@ class PetLibroSelectEntity(PetLibroEntity[_DeviceT], RestoreEntity, SelectEntity
     @callback
     def _handle_coordinator_update(self) -> None:
         """Handle updated data from the coordinator."""
+        if self.key == "feeding_mode":
+            self._attr_current_option = None
+
         if (self.entity_description.petlibro_unit == APIKey.FEED_UNIT
             and self.enabled != self.enable_for_manual_feed
         ):
@@ -299,7 +303,11 @@ class FeedingTodaySelectEntity(FeedingPlanSelectEntity[_DeviceT]):
             if not p.get("planId"):
                 continue
             plan_id = p["planId"]
-            label = plan_data.get(str(plan_id), {}).get("label") or f"plan_{p['index']}"
+            label = (
+                p.get("label")
+                or plan_data.get(str(plan_id), {}).get("label")
+                or f"plan_{p.get('index', plan_id)}"
+            )
             opts.append(f"{label} - {plan_id}")
         return opts or ["No plans today"]
 
@@ -336,6 +344,27 @@ DEVICE_SELECT_MAP: dict[type[Device], list[PetLibroSelectEntityDescription]] = {
             name="Manual Feed Quantity",
             petlibro_unit=APIKey.FEED_UNIT
         )
+    ],
+    Granary2VisionFeeder: [
+        PetLibroSelectEntityDescription[Granary2VisionFeeder](
+            key="feeding_mode",
+            translation_key="feeding_mode",
+            icon="mdi:swap-horizontal",
+            current_selection=lambda device: (
+                "Free Feeding (Smart Feed)"
+                if device.feeding_mode == "FREE"
+                else "Feeding Plan"
+                if device.feeding_mode == "PLAN"
+                else None
+            ),
+            method=lambda device, opt: (
+                device.set_free_feeding_mode()
+                if opt == "Free Feeding (Smart Feed)"
+                else device.set_plan_feeding_mode()
+            ),
+            options=["Feeding Plan", "Free Feeding (Smart Feed)"],
+            name="Feeding Mode",
+        ),
     ],
     SpaceSmartFeeder: [
         PetLibroSelectEntityDescription[SpaceSmartFeeder](

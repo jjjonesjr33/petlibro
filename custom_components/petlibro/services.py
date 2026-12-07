@@ -103,7 +103,10 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         if (v := call.data.get(_SOUND)) is not None:
             payload["enableAudio"] = v
 
-        await device.api.feeding_plan_update(device.serial, payload)
+        if hasattr(device, "feeding_plan_update"):
+            await device.feeding_plan_update(payload)
+        else:
+            await device.api.feeding_plan_update(device.serial, payload)
         await device.refresh()
         _LOGGER.debug("Edited feeding plan %d on %s", plan_id, device.name)
 
@@ -128,7 +131,10 @@ async def async_setup_services(hass: HomeAssistant) -> None:
             "repeatDay": "[" + ",".join(str(int(d)) for d in call.data.get(_DAYS, [])) + "]",
             "enableAudio": call.data.get(_SOUND, False),
         }
-        await device.api.feeding_plan_add(device.serial, payload)
+        if hasattr(device, "feeding_plan_add"):
+            await device.feeding_plan_add(payload)
+        else:
+            await device.api.feeding_plan_add(device.serial, payload)
         await device.refresh()
         _LOGGER.debug("Added new feeding plan on %s", device.name)
 
@@ -149,10 +155,11 @@ async def async_setup_services(hass: HomeAssistant) -> None:
                 "Check the Feeding Schedule sensor attributes for valid plan IDs."
             )
 
-        await device.api.feeding_plan_toggle(
-            device.serial,
-            {**existing, "id": plan_id, "enable": enable},
-        )
+        plan_payload = {**existing, "id": plan_id, "enable": enable}
+        if hasattr(device, "feeding_plan_toggle"):
+            await device.feeding_plan_toggle(plan_payload)
+        else:
+            await device.api.feeding_plan_toggle(device.serial, plan_payload)
         await device.refresh()
         _LOGGER.debug("Toggled plan %d to %s on %s", plan_id, enable, device.name)
 
@@ -166,7 +173,10 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         plan_id: int = call.data[_PLAN_ID]
         skip: bool = call.data[_SKIP]
 
-        await device.api.feeding_plan_today_skip(device.serial, plan_id, skip=skip)
+        if hasattr(device, "feeding_plan_today_skip"):
+            await device.feeding_plan_today_skip(plan_id, skip=skip)
+        else:
+            await device.api.feeding_plan_today_skip(device.serial, plan_id, skip=skip)
         await device.refresh()
         _LOGGER.debug("Set skip=%s for plan %d on %s", skip, plan_id, device.name)
 
@@ -186,7 +196,10 @@ async def async_setup_services(hass: HomeAssistant) -> None:
                 "Check the Feeding Schedule sensor attributes for valid plan IDs."
             )
 
-        await device.api.feeding_plan_delete(device.serial, plan_id)
+        if hasattr(device, "feeding_plan_delete"):
+            await device.feeding_plan_delete(plan_id)
+        else:
+            await device.api.feeding_plan_delete(device.serial, plan_id)
         await device.refresh()
         _LOGGER.debug("Deleted plan %d on %s", plan_id, device.name)
 
