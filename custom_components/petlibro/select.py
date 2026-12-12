@@ -192,6 +192,19 @@ class PetLibroSelectEntity(PetLibroEntity[_DeviceT], RestoreEntity, SelectEntity
     @callback
     def _handle_coordinator_update(self) -> None:
         """Handle updated data from the coordinator."""
+        # Drop the optimistic value set by async_select_option so
+        # current_option falls back to the live device state
+        # (entity_description.current_selection) once fresh coordinator
+        # data arrives. Without this, _attr_current_option shadows the
+        # device forever (e.g. PLAF109 plate_position parks back on
+        # Plate 1 while the select keeps showing the last HA choice).
+        # manual_feed_quantity_cups is excluded: it is local-only
+        # (set_manual_feed_quantity stores _manual_feed_quantity, with
+        # no API call or device refresh to follow) and is restored via
+        # RestoreEntity in async_added_to_hass.
+        if self.key != "manual_feed_quantity_cups":
+            self._attr_current_option = None
+
         if (self.entity_description.petlibro_unit == APIKey.FEED_UNIT
             and self.enabled != self.enable_for_manual_feed
         ):
