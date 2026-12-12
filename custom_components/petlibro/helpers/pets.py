@@ -2,7 +2,6 @@
 
 from collections.abc import Iterable
 import logging
-from typing import Literal
 
 from homeassistant.core import HomeAssistant
 from homeassistant.config_entries import ConfigEntry
@@ -74,7 +73,7 @@ class PetsHelper:
         _LOGGER.debug("Successfully removed shared pets.")
 
     async def remove_pet_entries(
-        self, pet_ids: int | Iterable[int] | Literal["all"], *, keep: bool = False
+        self, pet_ids: int | str | Iterable[int | str], *, keep: bool = False
     ):
         """Remove pet device entries from Home Assistant.
 
@@ -82,8 +81,16 @@ class PetsHelper:
             pet_ids: Petlibro Pet IDs to act on, or "all".
             keep: Removes all pet devices *except* the given ones.
         """
-        if isinstance(pet_ids, int):
-            pet_ids = [pet_ids]
+        # cached_pets keys are strings (see Pet.save_to_options), while pet
+        # IDs from the API / loaded_pet_ids are ints. Normalise to strings
+        # so comparisons below actually match.
+        is_all = pet_ids == "all"
+        if is_all:
+            normalized_pet_ids: set[str] = set()
+        elif isinstance(pet_ids, (int, str)):
+            normalized_pet_ids = {str(pet_ids)}
+        else:
+            normalized_pet_ids = {str(each) for each in pet_ids}
 
         new_pets_cache = self.cached_pets.copy()
         for pet_id, pet in self.cached_pets.items():
@@ -99,7 +106,7 @@ class PetsHelper:
                 )
                 continue
 
-            matches = pet_ids == "all" or pet_id in pet_ids
+            matches = is_all or str(pet_id) in normalized_pet_ids
             should_remove = matches if not keep else not matches
 
             if should_remove:
