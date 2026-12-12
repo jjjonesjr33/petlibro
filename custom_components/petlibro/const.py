@@ -65,6 +65,20 @@ class Gender(IntEnum):
         return self._emoji
 
 
+def gender_from_api(value: Any) -> Gender:
+    """Return the Gender for an API value.
+
+    Unknown values (e.g. 3, whose meaning is unconfirmed) fall back to
+    Gender.NONE instead of raising, so reading Pet/Member gender never
+    logs or raises for them. None (pet API) and 0 (member API) both
+    map to NONE.
+    """
+    try:
+        return Gender(value or 0)
+    except (TypeError, ValueError):
+        return Gender.NONE
+
+
 class APIKey(StrEnum):
     """Common API JSON keys."""
 

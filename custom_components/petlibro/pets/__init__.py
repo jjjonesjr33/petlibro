@@ -12,6 +12,7 @@ from .const import PetAPIKey as API, PetType
 from ..const import (
     DOMAIN,
     Gender,
+    gender_from_api,
 )
 from ..devices.event import EVENT_UPDATE, Event
 from ..member import Member
@@ -239,12 +240,7 @@ class Pet(Event):
     @property
     def gender(self) -> Gender:
         """Sex of pet as an enum."""
-        try:
-            gen = Gender(self._data.get(API.SEX) or 0)
-            return gen
-        except ValueError:
-            _LOGGER.error("Unknown gender value: %s", self._data.get(API.SEX))
-            return Gender.NONE
+        return gender_from_api(self._data.get(API.SEX))
 
     nickname = name
     sex = gender
