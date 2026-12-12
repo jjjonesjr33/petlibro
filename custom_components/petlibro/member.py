@@ -17,6 +17,7 @@ from .const import (
     APIKey as API,
     Gender,
     Unit,
+    gender_from_api,
 )
 from .devices.event import EVENT_UPDATE, Event
 
@@ -74,11 +75,7 @@ class Member(Event):
     @property
     def gender(self) -> Gender:
         """Gender on account as an Enum."""
-        try:
-            return Gender(self._data.get(API.GENDER, 0))
-        except ValueError:
-            _LOGGER.error("Unknown gender value: %s", self._data.get("gender"))
-            return Gender.NONE
+        return gender_from_api(self._data.get(API.GENDER, 0))
 
     @property
     def weightUnitType(self) -> Unit:
