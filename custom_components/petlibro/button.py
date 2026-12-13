@@ -789,7 +789,7 @@ DEVICE_BUTTON_MAP: dict[type[Device], list[PetLibroButtonEntityDescription]] = {
             key="trigger_stop_action",
             translation_key="trigger_stop_action",
             set_fn=lambda device: device.trigger_stop_action(),
-            name="Stop Current Action",
+            name="Cancel Current Operation",
         ),
         PetLibroButtonEntityDescription[LumaSmartLitterBox](
             key="trigger_open_door",

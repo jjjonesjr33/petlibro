@@ -827,16 +827,16 @@ class PetLibroAPI:
             raise
 
 
-    async def exec_device_command(self, serial: str, action: str):
+    async def exec_device_command(self, serial: str, action: str, log_errors: bool = True):
         """Execute a device command via execCmdService.
 
         Discovered actions for the Luma Smart Litter Box:
           CLEAN / STOP_CLEAN / SUSPEND_CLEAN / RESTART_CLEAN
-          EMPTY / STOP_EMPTY / RESTART_EMPTY
-          LEVELING / RESTART_LEVELING
-          VACUUM (air purifier)
+          EMPTY / STOP_EMPTY / SUSPEND_EMPTY / RESTART_EMPTY
+          LEVELING / STOP_LEVELING / SUSPEND_LEVELING / RESTART_LEVELING
           OPEN_DOOR / CLOSE_DOOR
-          STOP / CANCEL
+        The PETLIBRO app (1.9.80) has no plain STOP action for the Luma; it
+        is refused with SYSTEM_ERROR (1001).
         """
         _LOGGER.debug(f"Executing device command: serial={serial}, action={action}")
         try:
@@ -849,7 +849,8 @@ class PetLibroAPI:
             _LOGGER.debug(f"execCmdService({action}) returned: {response}")
             return response
         except Exception as e:
-            _LOGGER.error(f"Failed to exec command {action} for device {serial}: {e}")
+            if log_errors:
+                _LOGGER.error(f"Failed to exec command {action} for device {serial}: {e}")
             raise
 
     async def trigger_manual_clean(self, serial: str):
@@ -1513,26 +1514,6 @@ class PetLibroAPI:
             "soundAgingType": 1,
             "soundStartTime": None,
             "soundEndTime": None
-        })
-
-    async def set_light_on(self, serial: str):
-        """Trigger turn light on"""
-        await self.session.post("/device/setting/updateLightingSetting", json={
-            "deviceSn": serial,
-            "lightSwitch": True,
-            "lightAgingType": 1,
-            "soundStartTime": None,
-            "soundEndTime": None
-        })
-    
-    async def set_light_off(self, serial: str):
-        """Trigger turn light off"""
-        await self.session.post("/device/setting/updateLightingSetting", json={
-            "deviceSn": serial,
-            "lightSwitch": False,
-            "lightAgingType": 1,
-            "lightingStartTime": None,
-            "lightingEndTime": None
         })
 
     async def set_sleep_on(self, serial: str):
