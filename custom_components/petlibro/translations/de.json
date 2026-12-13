@@ -383,6 +383,20 @@
             }
         },
         "select": {
+            "deodorization_auto_mode": {
+                "name": "Geruchskontrolle Auto-On",
+                "state": {
+                    "during_cleaning": "Während der Reinigung",
+                    "schedule": "Zeitplan"
+                }
+            },
+            "deodorization_wind_speed": {
+                "name": "Geruchskontrolle Lüftergeschwindigkeit",
+                "state": {
+                    "low": "Niedrig",
+                    "high": "Hoch"
+                }
+            },
             "lid_speed": {
                 "name": "Deckelgeschwindigkeit"
             },
@@ -402,6 +416,14 @@
                     "male": "Männlich",
                     "female": "Weiblich"
                 }
+            }
+        },
+        "time": {
+            "deodorization_start_time": {
+                "name": "Geruchskontrolle Zeitplan Start"
+            },
+            "deodorization_end_time": {
+                "name": "Geruchskontrolle Zeitplan Ende"
             }
         },
         "text": {

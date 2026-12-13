@@ -911,6 +911,19 @@ class PetLibroAPI:
             _LOGGER.error(f"Failed to set deodorization for device {serial}: {e}")
             raise
 
+    async def update_deodorization_setting(self, serial: str, fields: dict):
+        """Update odor control settings ("Automatic Odor Control" / "Manual Odor Control" in the app).
+
+        Fields as returned by getAttributeSetting, e.g. deodorizationMode,
+        deodorizationModeSwitch, deodorizationWindSpeed,
+        deodorizationStartTime / deodorizationEndTime ("HH:MM").
+        """
+        _LOGGER.debug(f"Updating deodorization setting: serial={serial}, fields={fields}")
+        return await self.session.post("/device/setting/updateDeodorizationSetting", json={
+            "deviceSn": serial,
+            **fields,
+        })
+
     async def set_volume(self, serial: str, volume: int):
         """Set speaker volume (0-100)."""
         _LOGGER.debug(f"Setting volume: serial={serial}, volume={volume}")

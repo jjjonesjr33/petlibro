@@ -1,5 +1,6 @@
 """Luma Smart Litter Box (PLLB001)"""
 from logging import getLogger
+from datetime import time
 from typing import Any, Awaitable, cast
 
 from homeassistant.exceptions import HomeAssistantError
@@ -242,21 +243,36 @@ class LumaSmartLitterBox(Device):
 
     @property
     def deodorization_mode(self) -> str:
-        """Active deodorization mode (SMART, MANUAL, etc.) – from dataRealInfo."""
-        return self._data.get("dataRealInfo", {}).get("actDeodorizationMode", "SMART")
+        """Odor control mode as configured in the app.
 
-    @property
-    def deodorization_configured_mode(self) -> str:
-        """Deodorization mode as configured in the app (SMART, PERIOD, ...).
-
-        Unlike actDeodorizationMode this does not change while the deodorizer
-        is idle or switched off, so it is the mode to send back when toggling.
+        SMART = "Enable During Cleaning",
+        PERIOD = "Set a Schedule".
+        dataRealInfo.actDeodorizationMode is not used: it is a stale runtime
+        value that does not follow changes made in the app.
         """
         for source in ("getAttributeSetting", "realInfo"):
             mode = self._data.get(source, {}).get("deodorizationMode")
             if mode:
                 return mode
-        return self.deodorization_mode
+        return self._data.get("dataRealInfo", {}).get("actDeodorizationMode", "SMART")
+
+    @staticmethod
+    def _parse_hhmm(value: Any) -> time | None:
+        try:
+            hours, minutes = str(value).split(":")[:2]
+            return time(int(hours), int(minutes))
+        except (TypeError, ValueError):
+            return None
+
+    @property
+    def deodorization_start_time(self) -> time | None:
+        """Start of the odor control schedule (PERIOD mode)."""
+        return self._parse_hhmm(self._data.get("getAttributeSetting", {}).get("deodorizationStartTime"))
+
+    @property
+    def deodorization_end_time(self) -> time | None:
+        """End of the odor control schedule (PERIOD mode)."""
+        return self._parse_hhmm(self._data.get("getAttributeSetting", {}).get("deodorizationEndTime"))
 
     @property
     def deodorization_state_on(self) -> bool:
@@ -491,8 +507,64 @@ class LumaSmartLitterBox(Device):
         """Enable/disable deodorization, keeping the configured mode."""
         await self._call(
             f"set deodorization switch to {value}",
-            self.api.set_deodorization_setting(self.serial, self.deodorization_configured_mode, value),
+            self.api.set_deodorization_setting(self.serial, self.deodorization_mode, value),
             refresh=True,
+        )
+
+    # Defaults the app shows for a schedule that was never set.
+    DEFAULT_DEODORIZATION_START = time(8, 0)
+    DEFAULT_DEODORIZATION_END = time(20, 0)
+
+    async def _update_deodorization(self, action: str, **fields: Any) -> None:
+        """Send the configured mode and master switch together with the changes.
+
+        updateDeodorizationSetting accepts partial updates (other odor control
+        settings are kept), but mode and switch are always sent so a request
+        can never fall back to a different mode.
+        """
+        payload = {
+            "deodorizationMode": self.deodorization_mode,
+            "deodorizationModeSwitch": self.deodorization_mode_switch,
+            **fields,
+        }
+        await self._call(action, self.api.update_deodorization_setting(self.serial, payload), refresh=True)
+
+    def _schedule_fields(self, start: time, end: time) -> dict[str, str]:
+        start_s, end_s = start.strftime("%H:%M"), end.strftime("%H:%M")
+        # The app stores the same "HH:MM" values in the *Utc fields as well.
+        return {
+            "deodorizationStartTime": start_s,
+            "deodorizationEndTime": end_s,
+            "deodorizationStartTimeUtc": start_s,
+            "deodorizationEndTimeUtc": end_s,
+        }
+
+    async def set_deodorization_mode(self, mode: str) -> None:
+        """Set odor control mode: SMART (during cleaning) or PERIOD (schedule)."""
+        fields: dict[str, Any] = {"deodorizationMode": mode}
+        if mode == "PERIOD":
+            fields.update(self._schedule_fields(
+                self.deodorization_start_time or self.DEFAULT_DEODORIZATION_START,
+                self.deodorization_end_time or self.DEFAULT_DEODORIZATION_END,
+            ))
+        await self._update_deodorization(f"set odor control mode to {mode}", **fields)
+
+    async def set_deodorization_wind_speed(self, speed: str) -> None:
+        """Set odor control fan speed: LOW or HIGH."""
+        await self._update_deodorization(
+            f"set odor control fan speed to {speed}", deodorizationWindSpeed=speed
+        )
+
+    async def set_deodorization_start_time(self, value: time) -> None:
+        await self._update_deodorization(
+            f"set odor control schedule start to {value:%H:%M}",
+            **self._schedule_fields(value, self.deodorization_end_time or self.DEFAULT_DEODORIZATION_END),
+        )
+
+    async def set_deodorization_end_time(self, value: time) -> None:
+        await self._update_deodorization(
+            f"set odor control schedule end to {value:%H:%M}",
+            **self._schedule_fields(self.deodorization_start_time or self.DEFAULT_DEODORIZATION_START, value),
         )
 
     async def set_cleaning_reset(self) -> None:

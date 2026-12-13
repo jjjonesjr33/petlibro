@@ -600,6 +600,20 @@
             }
         },
         "select": {
+            "deodorization_auto_mode": {
+                "name": "Odor control auto-on",
+                "state": {
+                    "during_cleaning": "During cleaning",
+                    "schedule": "Schedule"
+                }
+            },
+            "deodorization_wind_speed": {
+                "name": "Odor control fan speed",
+                "state": {
+                    "low": "Low",
+                    "high": "High"
+                }
+            },
             "lid_speed": {
                 "name": "Lid Speed"
             },
@@ -634,6 +648,14 @@
                     "male": "Male",
                     "female": "Female"
                 }
+            }
+        },
+        "time": {
+            "deodorization_start_time": {
+                "name": "Odor control schedule start"
+            },
+            "deodorization_end_time": {
+                "name": "Odor control schedule end"
             }
         },
         "text": {
