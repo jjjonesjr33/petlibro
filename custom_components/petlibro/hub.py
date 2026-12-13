@@ -129,9 +129,14 @@ class PetLibroHub:
                 else:
                     _LOGGER.error(f"Unsupported device found: {device_name} (Serial: {device_sn})")
 
-                # Mark the device as loaded to prevent duplicate API calls
+                # Mark the device as loaded to prevent duplicate API calls.
+                # Do not record a refresh time here: the device only has the
+                # device-list data so far, and the coordinator's first refresh
+                # (right after load_devices) must fetch realInfo etc. Otherwise
+                # it is skipped by the 10 s throttle and every entity that
+                # depends on realInfo (e.g. "online") stays unavailable until
+                # the next update interval.
                 self.devices_helper.loaded_device_sn.add(device_sn)
-                self.last_refresh_times[device_sn] = utcnow()  # Set the last refresh time to now
 
             await self.devices_helper.remove_device_entries(
                 self.devices_helper.loaded_device_sn, keep=True
