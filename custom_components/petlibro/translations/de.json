@@ -267,6 +267,12 @@
             }
         },
         "switch": {
+            "deodorization_timer_off_switch": {
+                "name": "Manuelle Geruchskontrolle Zeitgesteuerte Abschaltung"
+            },
+            "manual_deodorization_switch": {
+                "name": "Manuelle Geruchskontrolle"
+            },
             "child_lock_switch": {
                 "name": "Tastensperre"
             },
@@ -383,6 +389,38 @@
             }
         },
         "select": {
+            "deodorization_timer_off_interval": {
+                "name": "Manuelle Geruchskontrolle Abschaltung nach",
+                "state": {
+                    "5": "5 Minuten",
+                    "10": "10 Minuten",
+                    "15": "15 Minuten",
+                    "30": "30 Minuten",
+                    "60": "60 Minuten",
+                    "120": "120 Minuten"
+                }
+            },
+            "manual_deodorization_wind_speed": {
+                "name": "Manuelle Geruchskontrolle Lüftergeschwindigkeit",
+                "state": {
+                    "low": "Niedrig",
+                    "high": "Hoch"
+                }
+            },
+            "deodorization_auto_mode": {
+                "name": "Geruchskontrolle Auto-On",
+                "state": {
+                    "during_cleaning": "Während der Reinigung",
+                    "schedule": "Zeitplan"
+                }
+            },
+            "deodorization_wind_speed": {
+                "name": "Automatische Geruchskontrolle Lüftergeschwindigkeit",
+                "state": {
+                    "low": "Niedrig",
+                    "high": "Hoch"
+                }
+            },
             "lid_speed": {
                 "name": "Deckelgeschwindigkeit"
             },
@@ -402,6 +440,14 @@
                     "male": "Männlich",
                     "female": "Weiblich"
                 }
+            }
+        },
+        "time": {
+            "deodorization_start_time": {
+                "name": "Geruchskontrolle Zeitplan Start"
+            },
+            "deodorization_end_time": {
+                "name": "Geruchskontrolle Zeitplan Ende"
             }
         },
         "text": {

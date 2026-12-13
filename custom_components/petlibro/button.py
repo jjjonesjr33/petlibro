@@ -789,7 +789,7 @@ DEVICE_BUTTON_MAP: dict[type[Device], list[PetLibroButtonEntityDescription]] = {
             key="trigger_stop_action",
             translation_key="trigger_stop_action",
             set_fn=lambda device: device.trigger_stop_action(),
-            name="Stop Current Action",
+            name="Cancel Current Operation",
         ),
         PetLibroButtonEntityDescription[LumaSmartLitterBox](
             key="trigger_open_door",
@@ -802,12 +802,6 @@ DEVICE_BUTTON_MAP: dict[type[Device], list[PetLibroButtonEntityDescription]] = {
             translation_key="trigger_close_door",
             set_fn=lambda device: device.trigger_close_door(),
             name="Close Door",
-        ),
-        PetLibroButtonEntityDescription[LumaSmartLitterBox](
-            key="trigger_vacuum",
-            translation_key="trigger_vacuum",
-            set_fn=lambda device: device.trigger_vacuum(),
-            name="Run Air Purifier",
         ),
         PetLibroButtonEntityDescription[LumaSmartLitterBox](
             key="cleaning_reset",
