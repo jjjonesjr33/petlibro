@@ -83,7 +83,7 @@ DEVICE_SWITCH_MAP: dict[type[Device], list[PetLibroSwitchEntityDescription]] = {
             key="light_switch",
             translation_key="light_switch",
             set_fn=lambda device, value: device.set_light_switch(value),
-            name="Light",
+            name="Indicator Lights",
         ),
         PetLibroSwitchEntityDescription[LumaSmartLitterBox](
             key="deodorization_mode_switch",

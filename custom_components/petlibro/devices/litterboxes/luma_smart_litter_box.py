@@ -93,13 +93,13 @@ class LumaSmartLitterBox(Device):
 
     @property
     def weight(self) -> float:
-        """Litter weight in device units."""
+        """Current reading of the built-in scale (the scale weighs the cat)."""
         val = self._data.get("realInfo", {}).get("weight")
         return float(val) if val is not None else 0.0
 
     @property
     def weight_percent(self) -> int:
-        """Litter fill percentage (0-100)."""
+        """Scale reading in percent (0-100); meaning not confirmed."""
         val = self._data.get("realInfo", {}).get("weightPercent")
         return val if isinstance(val, int) else 0
 
@@ -453,7 +453,7 @@ class LumaSmartLitterBox(Device):
         await self._start("CLEAN", "trigger manual clean", self.api.trigger_manual_clean(self.serial))
 
     async def trigger_empty_waste(self) -> None:
-        """Trigger waste bin emptying."""
+        """Empty all litter from the drum into the waste bin ("Empty All" in the app)."""
         await self._start("EMPTY", "trigger empty waste", self.api.trigger_empty_waste(self.serial))
 
     async def trigger_level_litter(self) -> None:

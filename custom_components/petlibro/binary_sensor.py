@@ -852,26 +852,11 @@ DEVICE_BINARY_SENSOR_MAP: dict[type[Device], list[PetLibroBinarySensorEntityDesc
             name="Waste Bin Installed"
         ),
         PetLibroBinarySensorEntityDescription[LumaSmartLitterBox](
-            key="vacuum_state",
-            translation_key="vacuum_state",
-            icon="mdi:robot-vacuum",
-            should_report=lambda device: device.vacuum_state is not None,
-            name="Vacuum Active"
-        ),
-        PetLibroBinarySensorEntityDescription[LumaSmartLitterBox](
             key="deodorization_state_on",
             translation_key="deodorization_state_on",
             icon="mdi:air-purifier",
             should_report=lambda device: device.deodorization_state_on is not None,
             name="Deodorization Active"
-        ),
-        PetLibroBinarySensorEntityDescription[LumaSmartLitterBox](
-            key="door_open",
-            translation_key="door_open",
-            icon="mdi:door-open",
-            device_class=BinarySensorDeviceClass.DOOR,
-            should_report=lambda device: device.door_open is not None,
-            name="Door"
         ),
         PetLibroBinarySensorEntityDescription[LumaSmartLitterBox](
             key="device_stopped_working",
@@ -901,7 +886,7 @@ DEVICE_BINARY_SENSOR_MAP: dict[type[Device], list[PetLibroBinarySensorEntityDesc
             icon="mdi:door-sliding-open",
             device_class=BinarySensorDeviceClass.PROBLEM,
             should_report=lambda device: device.barn_door_error is not None,
-            name="Door Error"
+            name="Waste Bin Door Error"
         ),
     ],
 }

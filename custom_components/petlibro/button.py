@@ -771,19 +771,19 @@ DEVICE_BUTTON_MAP: dict[type[Device], list[PetLibroButtonEntityDescription]] = {
             key="trigger_clean",
             translation_key="trigger_clean",
             set_fn=lambda device: device.trigger_manual_clean(),
-            name="Start Clean Cycle",
+            name="Clean",
         ),
         PetLibroButtonEntityDescription[LumaSmartLitterBox](
             key="trigger_empty_waste",
             translation_key="trigger_empty_waste",
             set_fn=lambda device: device.trigger_empty_waste(),
-            name="Empty Waste Bin",
+            name="Empty All",
         ),
         PetLibroButtonEntityDescription[LumaSmartLitterBox](
             key="trigger_level_litter",
             translation_key="trigger_level_litter",
             set_fn=lambda device: device.trigger_level_litter(),
-            name="Level Litter",
+            name="Level",
         ),
         PetLibroButtonEntityDescription[LumaSmartLitterBox](
             key="trigger_stop_action",
@@ -795,13 +795,13 @@ DEVICE_BUTTON_MAP: dict[type[Device], list[PetLibroButtonEntityDescription]] = {
             key="trigger_open_door",
             translation_key="trigger_open_door",
             set_fn=lambda device: device.trigger_open_door(),
-            name="Open Door",
+            name="Open Waste Bin Door",
         ),
         PetLibroButtonEntityDescription[LumaSmartLitterBox](
             key="trigger_close_door",
             translation_key="trigger_close_door",
             set_fn=lambda device: device.trigger_close_door(),
-            name="Close Door",
+            name="Close Waste Bin Door",
         ),
         PetLibroButtonEntityDescription[LumaSmartLitterBox](
             key="cleaning_reset",
