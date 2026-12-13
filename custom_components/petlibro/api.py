@@ -832,11 +832,11 @@ class PetLibroAPI:
 
         Discovered actions for the Luma Smart Litter Box:
           CLEAN / STOP_CLEAN / SUSPEND_CLEAN / RESTART_CLEAN
-          EMPTY / STOP_EMPTY / RESTART_EMPTY
-          LEVELING / RESTART_LEVELING
-          VACUUM (air purifier)
+          EMPTY / STOP_EMPTY / SUSPEND_EMPTY / RESTART_EMPTY
+          LEVELING / STOP_LEVELING / SUSPEND_LEVELING / RESTART_LEVELING
           OPEN_DOOR / CLOSE_DOOR
-          STOP / CANCEL
+        The PETLIBRO app (1.9.80) has no plain STOP action for the Luma; it
+        is refused with SYSTEM_ERROR (1001).
         """
         _LOGGER.debug(f"Executing device command: serial={serial}, action={action}")
         try:

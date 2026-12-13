@@ -424,9 +424,29 @@ class LumaSmartLitterBox(Device):
         """Trigger litter leveling."""
         await self._call("trigger level litter", self.api.trigger_level_litter(self.serial))
 
+    # runningState prefix -> stop action. The app has no generic STOP for the
+    # Luma, only one stop action per running operation.
+    _STOP_ACTIONS = (
+        ("CLEAN", "STOP_CLEAN"),
+        ("EMPTY", "STOP_EMPTY"),
+        ("LEVEL", "STOP_LEVELING"),
+    )
+
     async def trigger_stop_action(self) -> None:
-        """Stop current device action."""
-        await self._call("stop action", self.api.trigger_stop_device_action(self.serial))
+        """Stop the operation that is currently running (clean, empty or level)."""
+        try:
+            real_info = await self.api.device_real_info(self.serial)
+        except Exception as err:
+            raise HomeAssistantError(f"Failed to read the running state of {self.name}: {err}") from err
+        if real_info:
+            self.update_data({"realInfo": real_info})
+        state = str((real_info or {}).get("runningState") or "IDLE").upper()
+        if state == "IDLE":
+            raise HomeAssistantError(f"{self.name} is idle, there is nothing to stop.")
+        action = next((stop for prefix, stop in self._STOP_ACTIONS if prefix in state), None)
+        if action is None:
+            raise HomeAssistantError(f"Don't know how to stop running state {state} on {self.name}.")
+        await self._call(f"stop {state} ({action})", self.api.exec_device_command(self.serial, action))
 
     async def trigger_open_door(self) -> None:
         """Open the litter box door."""
