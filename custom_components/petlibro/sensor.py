@@ -1735,14 +1735,6 @@ DEVICE_SENSOR_MAP: dict[type[Device], list[PetLibroSensorEntityDescription]] = {
             name="Weight (Scale, %)",
         ),
         PetLibroSensorEntityDescription[LumaSmartLitterBox](
-            key="clean_mode",
-            translation_key="clean_mode",
-            device_class=SensorDeviceClass.ENUM,
-            enum_states=("auto", "manual", "schedule"),
-            icon="mdi:cog",
-            name="Clean Mode",
-        ),
-        PetLibroSensorEntityDescription[LumaSmartLitterBox](
             key="volume",
             translation_key="volume",
             icon="mdi:volume-high",

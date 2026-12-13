@@ -920,6 +920,15 @@ class PetLibroAPI:
             **fields,
         })
 
+    async def update_clean_mode_setting(self, serial: str, fields: dict):
+        """Update litter box cleaning settings (partial updates).
+
+        Fields as returned by getAttributeSetting: cleanModeEnable, cleanMode
+        (AUTO / PLAN), autoDelaySec, avoidRepeatClean, enableAdsorption.
+        """
+        _LOGGER.debug(f"Updating clean mode setting: serial={serial}, fields={fields}")
+        return await self.session.post("/device/setting/updateCleanModeSetting", json={"deviceSn": serial, **fields})
+
     async def update_pc_camera_setting(self, serial: str, fields: dict):
         """Update camera settings of the Luma (updatePCCameraSetting, partial updates).
 

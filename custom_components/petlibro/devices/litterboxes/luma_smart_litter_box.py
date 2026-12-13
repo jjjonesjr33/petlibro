@@ -239,6 +239,21 @@ class LumaSmartLitterBox(Device):
         """Delay in seconds before auto-clean triggers after use."""
         return self._data.get("getAttributeSetting", {}).get("autoDelaySec", 60)
 
+    @property
+    def clean_delay_minutes(self) -> float | None:
+        """Cleaning delay in minutes ("Cleaning Delay" in the app, 1-60 min)."""
+        val = self._data.get("getAttributeSetting", {}).get("autoDelaySec")
+        return val / 60 if isinstance(val, (int, float)) else None
+
+    @property
+    def avoid_repeat_clean(self) -> bool:
+        return bool(self._data.get("getAttributeSetting", {}).get("avoidRepeatClean", False))
+
+    @property
+    def waste_cover_assist(self) -> bool:
+        """"Waste Cover Assist" in the app (enableAdsorption)."""
+        return bool(self._data.get("getAttributeSetting", {}).get("enableAdsorption", False))
+
     # ── Deodorization ─────────────────────────────────────────
 
     @property
@@ -712,13 +727,24 @@ class LumaSmartLitterBox(Device):
         """Reset the filter-replacement countdown (remainingReplacementDays / filterState)."""
         await self._call("reset filter", self.api.set_filter_reset(self.serial), refresh=True)
 
+    async def _update_clean_mode(self, action: str, **fields: Any) -> None:
+        await self._call(action, self.api.update_clean_mode_setting(self.serial, fields), refresh=True)
+
     async def set_clean_mode(self, mode: str) -> None:
-        """Set clean mode (AUTO/MANUAL)."""
-        await self._call(
-            f"set clean mode to {mode}",
-            self.api.set_clean_mode(self.serial, mode, self.auto_delay_sec),
-            refresh=True,
-        )
+        """Set clean mode: AUTO (auto clean) or PLAN (scheduled cleaning)."""
+        await self._update_clean_mode(f"set clean mode to {mode}", cleanMode=mode)
+
+    async def set_clean_mode_enable(self, value: bool) -> None:
+        await self._update_clean_mode(f"set cleaning mode to {value}", cleanModeEnable=value)
+
+    async def set_clean_delay_minutes(self, minutes: float) -> None:
+        await self._update_clean_mode(f"set cleaning delay to {minutes:g} min", autoDelaySec=int(round(minutes)) * 60)
+
+    async def set_avoid_repeat_clean(self, value: bool) -> None:
+        await self._update_clean_mode(f"set avoid repeated cleaning to {value}", avoidRepeatClean=value)
+
+    async def set_waste_cover_assist(self, value: bool) -> None:
+        await self._update_clean_mode(f"set waste cover assist to {value}", enableAdsorption=value)
 
     async def set_volume(self, volume: int) -> None:
         """Set speaker volume (0-100)."""

@@ -109,14 +109,6 @@
             "volume": {
                 "name": "Lautstärke"
             },
-            "clean_mode": {
-                "name": "Reinigungsmodus",
-                "state": {
-                    "auto": "Automatisch",
-                    "manual": "Manuell",
-                    "schedule": "Zeitplan"
-                }
-            },
             "litter_box_weight_percent": {
                 "name": "Gewicht (Waage, %)"
             },
@@ -351,6 +343,15 @@
             }
         },
         "switch": {
+            "waste_cover_assist": {
+                "name": "Hilfe bei der Abfallabdeckung"
+            },
+            "avoid_repeat_clean": {
+                "name": "Wiederholte Reinigung vermeiden"
+            },
+            "clean_mode_enable": {
+                "name": "Reinigungsmodus"
+            },
             "hardware_button_lock": {
                 "name": "Kindersicherung"
             },
@@ -501,6 +502,9 @@
             }
         },
         "number": {
+            "clean_delay_minutes": {
+                "name": "Verzögerung der Reinigung"
+            },
             "sound_level": {
                 "name": "Lautstärke"
             },
@@ -536,6 +540,13 @@
             }
         },
         "select": {
+            "clean_mode_type": {
+                "name": "Reinigungsart",
+                "state": {
+                    "auto": "Automatische Reinigung",
+                    "plan": "Geplante Reinigung"
+                }
+            },
             "recognition_sensitivity": {
                 "name": "Haustiererkennung",
                 "state": {

@@ -133,6 +133,27 @@ DEVICE_SWITCH_MAP: dict[type[Device], list[PetLibroSwitchEntityDescription]] = {
             set_fn=lambda device, value: device.set_hardware_button_lock(value),
             name="Child Lock",
         ),
+        PetLibroSwitchEntityDescription[LumaSmartLitterBox](
+            key="clean_mode_enable",
+            translation_key="clean_mode_enable",
+            icon="mdi:broom",
+            set_fn=lambda device, value: device.set_clean_mode_enable(value),
+            name="Cleaning Mode",
+        ),
+        PetLibroSwitchEntityDescription[LumaSmartLitterBox](
+            key="avoid_repeat_clean",
+            translation_key="avoid_repeat_clean",
+            icon="mdi:repeat-off",
+            set_fn=lambda device, value: device.set_avoid_repeat_clean(value),
+            name="Avoid Repeated Cleaning",
+        ),
+        PetLibroSwitchEntityDescription[LumaSmartLitterBox](
+            key="waste_cover_assist",
+            translation_key="waste_cover_assist",
+            icon="mdi:delete-variant",
+            set_fn=lambda device, value: device.set_waste_cover_assist(value),
+            name="Waste Cover Assist",
+        ),
     ],
 }
 

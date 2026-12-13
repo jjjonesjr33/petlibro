@@ -539,6 +539,16 @@ DEVICE_SELECT_MAP: dict[type[Device], list[PetLibroSelectEntityDescription]] = {
             optimistic=False,
             name="Pet Recognition Sensitivity",
         ),
+        PetLibroSelectEntityDescription[LumaSmartLitterBox](
+            key="clean_mode",
+            translation_key="clean_mode_type",
+            icon="mdi:broom",
+            options=["auto", "plan"],
+            current_selection=lambda d: (d.clean_mode or "").lower() or None,
+            method=lambda d, opt: d.set_clean_mode(opt.upper()),
+            optimistic=False,
+            name="Cleaning Type",
+        ),
     ],
 }
 

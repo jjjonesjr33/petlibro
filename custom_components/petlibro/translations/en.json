@@ -149,14 +149,6 @@
             "volume": {
                 "name": "Volume"
             },
-            "clean_mode": {
-                "name": "Clean Mode",
-                "state": {
-                    "auto": "Automatic",
-                    "manual": "Manual",
-                    "schedule": "Schedule"
-                }
-            },
             "litter_box_weight_percent": {
                 "name": "Weight (Scale, %)"
             },
@@ -460,6 +452,15 @@
             }
         },
         "switch": {
+            "waste_cover_assist": {
+                "name": "Waste Cover Assist"
+            },
+            "avoid_repeat_clean": {
+                "name": "Avoid Repeated Cleaning"
+            },
+            "clean_mode_enable": {
+                "name": "Cleaning Mode"
+            },
             "hardware_button_lock": {
                 "name": "Child Lock"
             },
@@ -694,6 +695,9 @@
             }
         },
         "number": {
+            "clean_delay_minutes": {
+                "name": "Cleaning Delay"
+            },
             "sound_level": {
                 "name": "Volume Level"
             },
@@ -744,6 +748,13 @@
             }
         },
         "select": {
+            "clean_mode_type": {
+                "name": "Cleaning Type",
+                "state": {
+                    "auto": "Auto Clean",
+                    "plan": "Scheduled Cleaning"
+                }
+            },
             "recognition_sensitivity": {
                 "name": "Pet Recognition Sensitivity",
                 "state": {
