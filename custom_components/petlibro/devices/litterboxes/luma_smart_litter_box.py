@@ -448,7 +448,10 @@ class LumaSmartLitterBox(Device):
     async def set_sound_switch(self, value: bool) -> None:
         _LOGGER.debug(f"Setting sound switch to {value} for {self.serial}")
         try:
-            await self.api.set_sound_switch(self.serial, value)
+            if value:
+                await self.api.set_sound_on(self.serial)
+            else:
+                await self.api.set_sound_off(self.serial)
             await self.refresh()
         except Exception as err:
             _LOGGER.error(f"Failed to set sound switch for {self.serial}: {err}")
@@ -456,7 +459,10 @@ class LumaSmartLitterBox(Device):
     async def set_light_switch(self, value: bool) -> None:
         _LOGGER.debug(f"Setting light switch to {value} for {self.serial}")
         try:
-            await self.api.set_light_switch(self.serial, value)
+            if value:
+                await self.api.set_light_on(self.serial)
+            else:
+                await self.api.set_light_off(self.serial)
             await self.refresh()
         except Exception as err:
             _LOGGER.error(f"Failed to set light switch for {self.serial}: {err}")
