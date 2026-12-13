@@ -376,6 +376,9 @@
             }
         },
         "switch": {
+            "deodorization_timer_off_switch": {
+                "name": "Manual odor control timed shut-off"
+            },
             "manual_deodorization_switch": {
                 "name": "Manual odor control"
             },
@@ -603,6 +606,24 @@
             }
         },
         "select": {
+            "deodorization_timer_off_interval": {
+                "name": "Manual odor control shut-off after",
+                "state": {
+                    "5": "5 min",
+                    "10": "10 min",
+                    "15": "15 min",
+                    "30": "30 min",
+                    "60": "60 min",
+                    "120": "120 min"
+                }
+            },
+            "manual_deodorization_wind_speed": {
+                "name": "Manual odor control fan speed",
+                "state": {
+                    "low": "Low",
+                    "high": "High"
+                }
+            },
             "deodorization_auto_mode": {
                 "name": "Odor control auto-on",
                 "state": {
@@ -611,7 +632,7 @@
                 }
             },
             "deodorization_wind_speed": {
-                "name": "Odor control fan speed",
+                "name": "Automatic odor control fan speed",
                 "state": {
                     "low": "Low",
                     "high": "High"

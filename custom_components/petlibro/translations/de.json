@@ -267,6 +267,9 @@
             }
         },
         "switch": {
+            "deodorization_timer_off_switch": {
+                "name": "Manuelle Geruchskontrolle Zeitgesteuerte Abschaltung"
+            },
             "manual_deodorization_switch": {
                 "name": "Manuelle Geruchskontrolle"
             },
@@ -386,6 +389,24 @@
             }
         },
         "select": {
+            "deodorization_timer_off_interval": {
+                "name": "Manuelle Geruchskontrolle Abschaltung nach",
+                "state": {
+                    "5": "5 Minuten",
+                    "10": "10 Minuten",
+                    "15": "15 Minuten",
+                    "30": "30 Minuten",
+                    "60": "60 Minuten",
+                    "120": "120 Minuten"
+                }
+            },
+            "manual_deodorization_wind_speed": {
+                "name": "Manuelle Geruchskontrolle Lüftergeschwindigkeit",
+                "state": {
+                    "low": "Niedrig",
+                    "high": "Hoch"
+                }
+            },
             "deodorization_auto_mode": {
                 "name": "Geruchskontrolle Auto-On",
                 "state": {
@@ -394,7 +415,7 @@
                 }
             },
             "deodorization_wind_speed": {
-                "name": "Geruchskontrolle Lüftergeschwindigkeit",
+                "name": "Automatische Geruchskontrolle Lüftergeschwindigkeit",
                 "state": {
                     "low": "Niedrig",
                     "high": "Hoch"

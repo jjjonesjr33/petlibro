@@ -294,7 +294,22 @@ class LumaSmartLitterBox(Device):
 
     @property
     def deodorization_timer_off_switch(self) -> bool:
+        """Manual odor control: timed shut-off on/off ("Timed Shut-Off" in the app)."""
+        attrs = self._data.get("getAttributeSetting", {})
+        if "deodorizationTimerOffSwitch" in attrs:
+            return bool(attrs["deodorizationTimerOffSwitch"])
         return bool(self._data.get("dataRealInfo", {}).get("deodorizationTimerOffSwitch", False))
+
+    @property
+    def deodorization_timer_off_interval(self) -> int | None:
+        """Manual odor control: shut off after this many minutes."""
+        val = self._data.get("getAttributeSetting", {}).get("deodorizationTimerOffInterval")
+        return val if isinstance(val, int) else None
+
+    @property
+    def manual_deodorization_wind_speed(self) -> str:
+        """Manual odor control fan speed: LOW or HIGH."""
+        return self._data.get("getAttributeSetting", {}).get("manualDeodorizationWindSpeed", "LOW")
 
     # ── Camera ────────────────────────────────────────────────
 
@@ -558,6 +573,24 @@ class LumaSmartLitterBox(Device):
         """
         await self._update_deodorization(
             f"set manual odor control to {value}", manualDeodorizationSwitch=value
+        )
+
+    async def set_manual_deodorization_wind_speed(self, speed: str) -> None:
+        """Set manual odor control fan speed: LOW or HIGH."""
+        await self._update_deodorization(
+            f"set manual odor control fan speed to {speed}", manualDeodorizationWindSpeed=speed
+        )
+
+    async def set_deodorization_timer_off(self, value: bool) -> None:
+        """Turn the timed shut-off of manual odor control on or off."""
+        await self._update_deodorization(
+            f"set odor control timed shut-off to {value}", deodorizationTimerOffSwitch=value
+        )
+
+    async def set_deodorization_timer_off_interval(self, minutes: int) -> None:
+        """Set after how many minutes manual odor control shuts off."""
+        await self._update_deodorization(
+            f"set odor control shut-off to {minutes} min", deodorizationTimerOffInterval=minutes
         )
 
     async def set_deodorization_wind_speed(self, speed: str) -> None:
