@@ -146,6 +146,90 @@
     },
     "entity": {
         "sensor": {
+            "volume": {
+                "name": "Volume"
+            },
+            "clean_mode": {
+                "name": "Clean Mode",
+                "state": {
+                    "auto": "Automatic",
+                    "manual": "Manual",
+                    "schedule": "Schedule"
+                }
+            },
+            "litter_box_weight_percent": {
+                "name": "Weight (Scale, %)"
+            },
+            "exception_message": {
+                "name": "Exception Message"
+            },
+            "running_state": {
+                "name": "Running State",
+                "state": {
+                    "idle": "Idle",
+                    "paused": "Paused",
+                    "leveling": "Leveling"
+                }
+            },
+            "warehouse_surplus_grain": {
+                "name": "Litter Level",
+                "state": {
+                    "good": "Good",
+                    "low": "Low"
+                }
+            },
+            "garbage_warehouse_state": {
+                "name": "Waste Bin State",
+                "state": {
+                    "normal": "Normal",
+                    "full": "Full"
+                }
+            },
+            "deodorization_mode": {
+                "name": "Deodorization Mode",
+                "state": {
+                    "smart": "During cleaning",
+                    "period": "Schedule"
+                }
+            },
+            "door_state": {
+                "name": "Waste Bin Door",
+                "state": {
+                    "open": "Open",
+                    "close": "Closed",
+                    "opening": "Opening",
+                    "closing": "Closing"
+                }
+            },
+            "mat_state": {
+                "name": "Mat State",
+                "state": {
+                    "good": "Good",
+                    "need_replace": "Replacement needed",
+                    "need_clean": "Cleaning needed"
+                }
+            },
+            "clean_state": {
+                "name": "Cleanliness State",
+                "state": {
+                    "good": "Good",
+                    "need_clean": "Cleaning needed"
+                }
+            },
+            "filter_state": {
+                "name": "Filter State",
+                "state": {
+                    "good": "Good",
+                    "need_replace": "Replacement needed",
+                    "need_clean": "Cleaning needed"
+                }
+            },
+            "remaining_mat_days": {
+                "name": "Mat Replacement Days"
+            },
+            "remaining_replacement_days": {
+                "name": "Filter Replacement Days"
+            },
             "wifi_ssid": {
                 "name": "Wi-Fi SSID"
             },
@@ -198,7 +282,7 @@
                 "name": "Today's Water Consumption"
             },
             "weight": {
-                "name": "Current Weight"
+                "name": "Weight (Scale)"
             },
             "weight_percent": {
                 "name": "Remaining Water (%)"
@@ -376,6 +460,21 @@
             }
         },
         "switch": {
+            "deodorization_timer_off_switch": {
+                "name": "Manual odor control timed shut-off"
+            },
+            "deodorization_mode_switch": {
+                "name": "Deodorization"
+            },
+            "light_switch": {
+                "name": "Indicator Lights"
+            },
+            "sound_switch": {
+                "name": "Sound"
+            },
+            "manual_deodorization_switch": {
+                "name": "Manual odor control"
+            },
             "child_lock_switch": {
                 "name": "Buttons Lock"
             },
@@ -393,6 +492,24 @@
             }
         },
         "button": {
+            "trigger_close_door": {
+                "name": "Close Waste Bin Door"
+            },
+            "trigger_open_door": {
+                "name": "Open Waste Bin Door"
+            },
+            "trigger_stop_action": {
+                "name": "Cancel Current Operation"
+            },
+            "trigger_level_litter": {
+                "name": "Level"
+            },
+            "trigger_empty_waste": {
+                "name": "Empty All"
+            },
+            "trigger_clean": {
+                "name": "Clean"
+            },
             "manual_feed": {
                 "name": "Manual Feed"
             },
@@ -479,6 +596,21 @@
             }
         },
         "binary_sensor": {
+            "barn_door_error": {
+                "name": "Waste Bin Door Error"
+            },
+            "device_stopped_working": {
+                "name": "Device Error"
+            },
+            "deodorization_state_on": {
+                "name": "Deodorization Active"
+            },
+            "rubbish_inplace_state": {
+                "name": "Waste Bin Installed"
+            },
+            "rubbish_full_state": {
+                "name": "Waste Bin Full"
+            },
             "door_state": {
                 "name": "Lid"
             },
@@ -600,6 +732,38 @@
             }
         },
         "select": {
+            "deodorization_timer_off_interval": {
+                "name": "Manual odor control shut-off after",
+                "state": {
+                    "5": "5 min",
+                    "10": "10 min",
+                    "15": "15 min",
+                    "30": "30 min",
+                    "60": "60 min",
+                    "120": "120 min"
+                }
+            },
+            "manual_deodorization_wind_speed": {
+                "name": "Manual odor control fan speed",
+                "state": {
+                    "low": "Low",
+                    "high": "High"
+                }
+            },
+            "deodorization_auto_mode": {
+                "name": "Odor control auto-on",
+                "state": {
+                    "during_cleaning": "During cleaning",
+                    "schedule": "Schedule"
+                }
+            },
+            "deodorization_wind_speed": {
+                "name": "Automatic odor control fan speed",
+                "state": {
+                    "low": "Low",
+                    "high": "High"
+                }
+            },
             "lid_speed": {
                 "name": "Lid Speed"
             },
@@ -634,6 +798,14 @@
                     "male": "Male",
                     "female": "Female"
                 }
+            }
+        },
+        "time": {
+            "deodorization_start_time": {
+                "name": "Odor control schedule start"
+            },
+            "deodorization_end_time": {
+                "name": "Odor control schedule end"
             }
         },
         "text": {

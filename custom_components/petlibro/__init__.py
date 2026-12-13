@@ -148,6 +148,7 @@ PLATFORMS_BY_TYPE = {
         Platform.NUMBER,
         Platform.SELECT,
         Platform.TEXT,
+        Platform.TIME,
         Platform.UPDATE
     ),
 }

@@ -83,13 +83,27 @@ DEVICE_SWITCH_MAP: dict[type[Device], list[PetLibroSwitchEntityDescription]] = {
             key="light_switch",
             translation_key="light_switch",
             set_fn=lambda device, value: device.set_light_switch(value),
-            name="Light",
+            name="Indicator Lights",
         ),
         PetLibroSwitchEntityDescription[LumaSmartLitterBox](
             key="deodorization_mode_switch",
             translation_key="deodorization_mode_switch",
             set_fn=lambda device, value: device.set_deodorization_switch(value),
             name="Deodorization",
+        ),
+        PetLibroSwitchEntityDescription[LumaSmartLitterBox](
+            key="manual_deodorization_switch",
+            translation_key="manual_deodorization_switch",
+            icon="mdi:fan",
+            set_fn=lambda device, value: device.set_manual_deodorization(value),
+            name="Manual odor control",
+        ),
+        PetLibroSwitchEntityDescription[LumaSmartLitterBox](
+            key="deodorization_timer_off_switch",
+            translation_key="deodorization_timer_off_switch",
+            icon="mdi:timer-off-outline",
+            set_fn=lambda device, value: device.set_deodorization_timer_off(value),
+            name="Manual odor control timed shut-off",
         ),
     ],
 }
