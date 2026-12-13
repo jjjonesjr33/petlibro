@@ -106,9 +106,6 @@
     },
     "entity": {
         "sensor": {
-            "volume": {
-                "name": "Lautstärke"
-            },
             "litter_box_weight_percent": {
                 "name": "Gewicht (Waage, %)"
             },
@@ -343,6 +340,48 @@
             }
         },
         "switch": {
+            "notice_mat_replacement": {
+                "name": "Benachrichtigung: Matte wechseln"
+            },
+            "notice_garbage_bag": {
+                "name": "Benachrichtigung: Müllbeutel wechseln"
+            },
+            "notice_health": {
+                "name": "Benachrichtigung: Gesundheit"
+            },
+            "notice_device_cleaning": {
+                "name": "Benachrichtigung: Gerätereinigung"
+            },
+            "notice_filter_replacement": {
+                "name": "Benachrichtigung: Filterwechsel"
+            },
+            "notice_low_litter": {
+                "name": "Benachrichtigung: Wenig Streu"
+            },
+            "notice_waste_bin_full": {
+                "name": "Benachrichtigung: Mülleimer voll"
+            },
+            "notice_cleaning_completed": {
+                "name": "Benachrichtigung: Reinigung abgeschlossen"
+            },
+            "notice_toilet_finished": {
+                "name": "Benachrichtigung: Toilettengang beendet"
+            },
+            "notice_pet_entered": {
+                "name": "Benachrichtigung: Haustier betritt Toilette"
+            },
+            "notifications_enabled": {
+                "name": "Benachrichtigungen"
+            },
+            "sleep_deodorization": {
+                "name": "Geruchskontrolle im Schlafmodus"
+            },
+            "sleep_auto_clean": {
+                "name": "Reinigung im Schlafmodus"
+            },
+            "enable_sleep_mode": {
+                "name": "Schlafmodus aktivieren"
+            },
             "waste_cover_assist": {
                 "name": "Hilfe bei der Abfallabdeckung"
             },
@@ -502,6 +541,9 @@
             }
         },
         "number": {
+            "luma_volume": {
+                "name": "Lautstärke"
+            },
             "clean_delay_minutes": {
                 "name": "Verzögerung der Reinigung"
             },
@@ -616,6 +658,12 @@
             }
         },
         "time": {
+            "sleep_end_time": {
+                "name": "Schlafmodus Ende"
+            },
+            "sleep_start_time": {
+                "name": "Schlafmodus Start"
+            },
             "camera_end_time": {
                 "name": "Kamera Aktive Stunden Ende"
             },

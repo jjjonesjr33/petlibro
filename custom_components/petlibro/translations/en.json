@@ -146,9 +146,6 @@
     },
     "entity": {
         "sensor": {
-            "volume": {
-                "name": "Volume"
-            },
             "litter_box_weight_percent": {
                 "name": "Weight (Scale, %)"
             },
@@ -452,6 +449,48 @@
             }
         },
         "switch": {
+            "notice_mat_replacement": {
+                "name": "Notification: Mat Replacement"
+            },
+            "notice_garbage_bag": {
+                "name": "Notification: Garbage Bag Replacement"
+            },
+            "notice_health": {
+                "name": "Notification: Health"
+            },
+            "notice_device_cleaning": {
+                "name": "Notification: Device Cleaning"
+            },
+            "notice_filter_replacement": {
+                "name": "Notification: Filter Replacement"
+            },
+            "notice_low_litter": {
+                "name": "Notification: Low Litter"
+            },
+            "notice_waste_bin_full": {
+                "name": "Notification: Waste Bin Full"
+            },
+            "notice_cleaning_completed": {
+                "name": "Notification: Cleaning Completed"
+            },
+            "notice_toilet_finished": {
+                "name": "Notification: Toilet Use Finished"
+            },
+            "notice_pet_entered": {
+                "name": "Notification: Pet Entered"
+            },
+            "notifications_enabled": {
+                "name": "Notifications"
+            },
+            "sleep_deodorization": {
+                "name": "Odor Control in Sleep Mode"
+            },
+            "sleep_auto_clean": {
+                "name": "Clean in Sleep Mode"
+            },
+            "enable_sleep_mode": {
+                "name": "Enable Sleep Mode"
+            },
             "waste_cover_assist": {
                 "name": "Waste Cover Assist"
             },
@@ -695,6 +734,9 @@
             }
         },
         "number": {
+            "luma_volume": {
+                "name": "Volume"
+            },
             "clean_delay_minutes": {
                 "name": "Cleaning Delay"
             },
@@ -839,6 +881,12 @@
             }
         },
         "time": {
+            "sleep_end_time": {
+                "name": "Sleep Mode End"
+            },
+            "sleep_start_time": {
+                "name": "Sleep Mode Start"
+            },
             "camera_end_time": {
                 "name": "Camera Active Hours End"
             },

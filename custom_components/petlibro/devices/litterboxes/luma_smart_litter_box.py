@@ -34,12 +34,14 @@ class LumaSmartLitterBox(Device):
             data_real_info = await self.api.device_data_real_info(self.serial)
             attribute_settings = await self.api.device_attribute_settings(self.serial)
             get_upgrade = await self.api.get_device_upgrade(self.serial)
+            notice_settings = await self.api.device_notice_settings(self.serial)
 
             self.update_data({
                 "realInfo": real_info or {},
                 "dataRealInfo": data_real_info or {},
                 "getAttributeSetting": attribute_settings or {},
                 "getUpgrade": get_upgrade or {},
+                "getNoticeSetting": notice_settings or {},
             })
         except PetLibroAPIError as err:
             _LOGGER.error(f"Error refreshing data for LumaSmartLitterBox: {err}")
@@ -410,6 +412,44 @@ class LumaSmartLitterBox(Device):
     def enable_sleep_mode(self) -> bool:
         return bool(self._data.get("getAttributeSetting", {}).get("enableSleepMode", False))
 
+    @property
+    def sleep_start_time(self) -> time | None:
+        return self._parse_hhmm(self._data.get("getAttributeSetting", {}).get("sleepStartTime"))
+
+    @property
+    def sleep_end_time(self) -> time | None:
+        return self._parse_hhmm(self._data.get("getAttributeSetting", {}).get("sleepEndTime"))
+
+    @property
+    def sleep_auto_clean(self) -> bool:
+        """Clean while in sleep mode (enableAutoCleanInSleepMode)."""
+        return bool(self._data.get("getAttributeSetting", {}).get("enableAutoCleanInSleepMode", False))
+
+    @property
+    def sleep_deodorization(self) -> bool:
+        """Odor control while in sleep mode (enableDeodorizationInSleepMode)."""
+        return bool(self._data.get("getAttributeSetting", {}).get("enableDeodorizationInSleepMode", False))
+
+    # ── Notifications ─────────────────────────────────────────
+
+    # switch key -> getNoticeSetting / updateLitterBoxNoticeSetting field
+    NOTICE_FIELDS = {
+        "notice_pet_entered": "petEnteredLitterBoxNoticeSwitch",
+        "notice_toilet_finished": "petToiletFinishedNoticeSwitch",
+        "notice_cleaning_completed": "cleaningCompletedNoticeSwitch",
+        "notice_waste_bin_full": "wasteBinFullNoticeSwitch",
+        "notice_low_litter": "lowLitterNoticeSwitch",
+        "notice_filter_replacement": "filterReplacementNeededNoticeSwitch",
+        "notice_device_cleaning": "deviceCleaningNeededNoticeSwitch",
+        "notice_health": "healthNoticeSwitch",
+        "notice_garbage_bag": "garbageBagReplacementNoticeSwitch",
+        "notice_mat_replacement": "matReplacementNoticeSwitch",
+    }
+
+    @property
+    def notifications_enabled(self) -> bool:
+        return bool(self._data.get("getNoticeSetting", {}).get("enableNotice", False))
+
     # ── Hardware Button Lock ──────────────────────────────────
 
     @property
@@ -719,6 +759,44 @@ class LumaSmartLitterBox(Device):
     async def set_hardware_button_lock(self, value: bool) -> None:
         await self._call(f"set child lock to {value}", self.api.set_hardware_button_lock(self.serial, value), refresh=True)
 
+    async def _update_sleep(self, action: str, **fields: Any) -> None:
+        await self._call(action, self.api.update_sleep_mode_setting(self.serial, fields), refresh=True)
+
+    async def set_sleep_mode(self, value: bool) -> None:
+        await self._update_sleep(f"set sleep mode to {value}", enableSleepMode=value)
+
+    async def set_sleep_auto_clean(self, value: bool) -> None:
+        await self._update_sleep(f"set cleaning in sleep mode to {value}", enableAutoCleanInSleepMode=value)
+
+    async def set_sleep_deodorization(self, value: bool) -> None:
+        await self._update_sleep(f"set odor control in sleep mode to {value}", enableDeodorizationInSleepMode=value)
+
+    async def _set_sleep_times(self, start: time, end: time) -> None:
+        # The times are only stored together with sleepModeType 2.
+        await self._update_sleep(
+            "set sleep mode times", sleepModeType=2,
+            sleepStartTime=start.strftime("%H:%M"), sleepEndTime=end.strftime("%H:%M"),
+        )
+
+    async def set_sleep_start_time(self, value: time) -> None:
+        await self._set_sleep_times(value, self.sleep_end_time or time(22, 0))
+
+    async def set_sleep_end_time(self, value: time) -> None:
+        await self._set_sleep_times(self.sleep_start_time or time(7, 0), value)
+
+    async def set_notice(self, key: str, value: bool) -> None:
+        field = self.NOTICE_FIELDS[key]
+        await self._call(f"set {field} to {value}", self.api.update_litter_box_notice_setting(self.serial, {field: value}), refresh=True)
+
+    async def set_notifications_enabled(self, value: bool) -> None:
+        notice = self._data.get("getNoticeSetting", {})
+        fields = {"enableNotice": value}
+        # keep the notification time window as it is
+        for key in ("noticeType", "noticeStartTime", "noticeEndTime"):
+            if key in notice:
+                fields[key] = notice[key]
+        await self._call(f"set notifications to {value}", self.api.update_notice_setting(self.serial, fields), refresh=True)
+
     async def set_cleaning_reset(self) -> None:
         """Reset the machine-cleaning countdown (remainingCleaningDays / cleanState)."""
         await self._call("reset machine cleaning", self.api.set_cleaning_reset(self.serial), refresh=True)
@@ -749,3 +827,12 @@ class LumaSmartLitterBox(Device):
     async def set_volume(self, volume: int) -> None:
         """Set speaker volume (0-100)."""
         await self._call(f"set volume to {volume}", self.api.set_volume(self.serial, volume), refresh=True)
+
+
+def _notice_property(field: str) -> property:
+    return property(lambda self: bool(self._data.get("getNoticeSetting", {}).get(field, False)))
+
+
+# One read-only property per notification switch, e.g. notice_low_litter.
+for _key, _field in LumaSmartLitterBox.NOTICE_FIELDS.items():
+    setattr(LumaSmartLitterBox, _key, _notice_property(_field))

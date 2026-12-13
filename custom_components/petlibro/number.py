@@ -583,6 +583,19 @@ DEVICE_NUMBER_MAP: dict[type[Device], list[PetLibroNumberEntityDescription]] = {
             method=lambda d, value: d.set_clean_delay_minutes(value),
             name="Cleaning Delay",
         ),
+        PetLibroNumberEntityDescription[LumaSmartLitterBox](
+            key="volume",
+            translation_key="luma_volume",
+            icon="mdi:volume-high",
+            native_min_value=0,
+            native_max_value=100,
+            native_step=1,
+            native_unit_of_measurement="%",
+            mode=NumberMode.SLIDER,
+            value_fn=lambda d: d.volume,
+            method=lambda d, value: d.set_volume(int(value)),
+            name="Volume",
+        ),
     ],
 }
 

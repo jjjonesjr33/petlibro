@@ -920,6 +920,27 @@ class PetLibroAPI:
             **fields,
         })
 
+    async def device_notice_settings(self, serial: str) -> Dict[str, Any]:
+        """Notification settings of a device (getNoticeSetting)."""
+        return await self.session.post_serial("/device/setting/getNoticeSetting", serial)
+
+    async def update_litter_box_notice_setting(self, serial: str, fields: dict):
+        """Update litter box notification switches (partial updates), e.g. lowLitterNoticeSwitch."""
+        _LOGGER.debug(f"Updating litter box notice setting: serial={serial}, fields={fields}")
+        return await self.session.post("/device/setting/updateLitterBoxNoticeSetting", json={"deviceSn": serial, **fields})
+
+    async def update_notice_setting(self, serial: str, fields: dict):
+        """Update the general notification settings (enableNotice, noticeType, notice times)."""
+        _LOGGER.debug(f"Updating notice setting: serial={serial}, fields={fields}")
+        return await self.session.post("/device/setting/updateNoticeSetting", json={"deviceSn": serial, **fields})
+
+    async def update_sleep_mode_setting(self, serial: str, fields: dict):
+        """Update sleep mode settings (partial updates): enableSleepMode, sleepModeType,
+        sleepStartTime / sleepEndTime ("HH:MM", only stored with sleepModeType 2),
+        enableAutoCleanInSleepMode, enableDeodorizationInSleepMode."""
+        _LOGGER.debug(f"Updating sleep mode setting: serial={serial}, fields={fields}")
+        return await self.session.post("/device/setting/updateSleepModeSetting", json={"deviceSn": serial, **fields})
+
     async def update_clean_mode_setting(self, serial: str, fields: dict):
         """Update litter box cleaning settings (partial updates).
 

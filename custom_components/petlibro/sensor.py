@@ -1734,14 +1734,6 @@ DEVICE_SENSOR_MAP: dict[type[Device], list[PetLibroSensorEntityDescription]] = {
             state_class=SensorStateClass.MEASUREMENT,
             name="Weight (Scale, %)",
         ),
-        PetLibroSensorEntityDescription[LumaSmartLitterBox](
-            key="volume",
-            translation_key="volume",
-            icon="mdi:volume-high",
-            native_unit_of_measurement="%",
-            state_class=SensorStateClass.MEASUREMENT,
-            name="Volume",
-        ),
     ],
 }
 

@@ -77,6 +77,22 @@ DEVICE_TIME_MAP: dict[type[Device], list[PetLibroTimeEntityDescription]] = {
             set_fn=lambda d, value: d.set_camera_end_time(value),
             name="Camera Active Hours End",
         ),
+        PetLibroTimeEntityDescription[LumaSmartLitterBox](
+            key="sleep_start_time",
+            translation_key="sleep_start_time",
+            icon="mdi:sleep",
+            value_fn=lambda d: d.sleep_start_time,
+            set_fn=lambda d, value: d.set_sleep_start_time(value),
+            name="Sleep Mode Start",
+        ),
+        PetLibroTimeEntityDescription[LumaSmartLitterBox](
+            key="sleep_end_time",
+            translation_key="sleep_end_time",
+            icon="mdi:sleep-off",
+            value_fn=lambda d: d.sleep_end_time,
+            set_fn=lambda d, value: d.set_sleep_end_time(value),
+            name="Sleep Mode End",
+        ),
     ],
 }
 
