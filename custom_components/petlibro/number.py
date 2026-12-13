@@ -10,6 +10,7 @@ from homeassistant.components.number import (
     NumberMode
 )
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.const import UnitOfVolume, Platform
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -117,6 +118,8 @@ class PetLibroNumberEntity(PetLibroEntity[_DeviceT], RestoreEntity, NumberEntity
                     
             self.async_write_ha_state()
             _LOGGER.debug(f"Value {value} set successfully for {self.device.name}")
+        except HomeAssistantError:
+            raise
         except Exception as e:
             _LOGGER.error(f"Error setting value {value} for {self.device.name}: {e}")
 
@@ -567,6 +570,19 @@ DEVICE_NUMBER_MAP: dict[type[Device], list[PetLibroNumberEntityDescription]] = {
         ),
     ],
     LumaSmartLitterBox: [
+        PetLibroNumberEntityDescription[LumaSmartLitterBox](
+            key="clean_delay_minutes",
+            translation_key="clean_delay_minutes",
+            icon="mdi:timer-sand",
+            native_min_value=1,
+            native_max_value=60,
+            native_step=1,
+            native_unit_of_measurement="min",
+            mode=NumberMode.BOX,
+            value_fn=lambda d: d.clean_delay_minutes,
+            method=lambda d, value: d.set_clean_delay_minutes(value),
+            name="Cleaning Delay",
+        ),
     ],
 }
 
