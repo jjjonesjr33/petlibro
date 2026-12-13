@@ -807,7 +807,7 @@ DEVICE_BUTTON_MAP: dict[type[Device], list[PetLibroButtonEntityDescription]] = {
             key="trigger_vacuum",
             translation_key="trigger_vacuum",
             set_fn=lambda device: device.trigger_vacuum(),
-            name="Run Air Purifier",
+            name="Start Odor Control",
         ),
         PetLibroButtonEntityDescription[LumaSmartLitterBox](
             key="cleaning_reset",

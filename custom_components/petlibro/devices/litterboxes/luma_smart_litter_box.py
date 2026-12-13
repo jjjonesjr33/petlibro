@@ -284,6 +284,11 @@ class LumaSmartLitterBox(Device):
         return bool(self._data.get("getAttributeSetting", {}).get("deodorizationModeSwitch", False))
 
     @property
+    def manual_deodorization_switch(self) -> bool:
+        """Manual odor control ("Manual Odor Control" in the app) is running."""
+        return bool(self._data.get("getAttributeSetting", {}).get("manualDeodorizationSwitch", False))
+
+    @property
     def deodorization_wind_speed(self) -> str:
         return self._data.get("getAttributeSetting", {}).get("deodorizationWindSpeed", "LOW")
 
@@ -488,8 +493,13 @@ class LumaSmartLitterBox(Device):
         await self._call("close door", self.api.trigger_close_door(self.serial))
 
     async def trigger_vacuum(self) -> None:
-        """Trigger the air purifier (vacuum)."""
-        await self._call("trigger air purifier", self.api.trigger_vacuum(self.serial))
+        """Start manual odor control.
+
+        The Luma has no air purifier command: VACUUM and PURIFY are both
+        refused with SYSTEM_ERROR (1001). The app starts manual odor control
+        by setting manualDeodorizationSwitch.
+        """
+        await self.set_manual_deodorization(True)
 
     async def set_manual_lid_open(self) -> None:
         """Open the barn door / lid (legacy doorStateChange endpoint)."""
@@ -548,6 +558,12 @@ class LumaSmartLitterBox(Device):
                 self.deodorization_end_time or self.DEFAULT_DEODORIZATION_END,
             ))
         await self._update_deodorization(f"set odor control mode to {mode}", **fields)
+
+    async def set_manual_deodorization(self, value: bool) -> None:
+        """Start or stop manual odor control ("Manual Odor Control" in the app)."""
+        await self._update_deodorization(
+            f"set manual odor control to {value}", manualDeodorizationSwitch=value
+        )
 
     async def set_deodorization_wind_speed(self, speed: str) -> None:
         """Set odor control fan speed: LOW or HIGH."""

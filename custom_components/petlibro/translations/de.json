@@ -267,6 +267,9 @@
             }
         },
         "switch": {
+            "manual_deodorization_switch": {
+                "name": "Manuelle Geruchskontrolle"
+            },
             "child_lock_switch": {
                 "name": "Tastensperre"
             },
