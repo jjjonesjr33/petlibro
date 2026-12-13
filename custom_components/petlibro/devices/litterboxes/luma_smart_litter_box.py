@@ -414,39 +414,54 @@ class LumaSmartLitterBox(Device):
 
     async def trigger_manual_clean(self) -> None:
         """Trigger a manual clean cycle. Returns immediately; device response is async."""
-        await self._call("trigger manual clean", self.api.trigger_manual_clean(self.serial))
+        await self._start("CLEAN", "trigger manual clean", self.api.trigger_manual_clean(self.serial))
 
     async def trigger_empty_waste(self) -> None:
         """Trigger waste bin emptying."""
-        await self._call("trigger empty waste", self.api.trigger_empty_waste(self.serial))
+        await self._start("EMPTY", "trigger empty waste", self.api.trigger_empty_waste(self.serial))
 
     async def trigger_level_litter(self) -> None:
         """Trigger litter leveling."""
-        await self._call("trigger level litter", self.api.trigger_level_litter(self.serial))
+        await self._start("LEVELING", "trigger level litter", self.api.trigger_level_litter(self.serial))
 
-    # runningState prefix -> stop action. The app has no generic STOP for the
-    # Luma, only one stop action per running operation.
-    _STOP_ACTIONS = (
-        ("CLEAN", "STOP_CLEAN"),
-        ("EMPTY", "STOP_EMPTY"),
-        ("LEVEL", "STOP_LEVELING"),
-    )
+    # The app has no generic STOP for the Luma, only one cancel action per
+    # operation. runningState stays IDLE while an operation runs (the app gets
+    # the live state via push), and the device accepts every STOP_* action
+    # whether or not that operation runs, so the running operation cannot be
+    # detected. Sending all of them cancels whatever runs.
+    _STOP_ACTIONS = {"CLEAN": "STOP_CLEAN", "EMPTY": "STOP_EMPTY", "LEVELING": "STOP_LEVELING"}
+
+    async def _start(self, operation: str, action: str, request) -> None:
+        await self._call(action, request)
+        self._last_started_operation = operation
 
     async def trigger_stop_action(self) -> None:
-        """Stop the operation that is currently running (clean, empty or level)."""
-        try:
-            real_info = await self.api.device_real_info(self.serial)
-        except Exception as err:
-            raise HomeAssistantError(f"Failed to read the running state of {self.name}: {err}") from err
-        if real_info:
-            self.update_data({"realInfo": real_info})
-        state = str((real_info or {}).get("runningState") or "IDLE").upper()
-        if state == "IDLE":
-            raise HomeAssistantError(f"{self.name} is idle, there is nothing to stop.")
-        action = next((stop for prefix, stop in self._STOP_ACTIONS if prefix in state), None)
-        if action is None:
-            raise HomeAssistantError(f"Don't know how to stop running state {state} on {self.name}.")
-        await self._call(f"stop {state} ({action})", self.api.exec_device_command(self.serial, action))
+        """Cancel the running clean, empty or level operation.
+
+        Sends STOP_CLEAN, STOP_EMPTY and STOP_LEVELING, the one of the
+        operation last started from Home Assistant first.
+        """
+        last = getattr(self, "_last_started_operation", None)
+        order = sorted(self._STOP_ACTIONS, key=lambda op: op != last)
+        accepted, refused = [], []
+        for operation in order:
+            action = self._STOP_ACTIONS[operation]
+            try:
+                await self.api.exec_device_command(self.serial, action, log_errors=False)
+            except Exception as err:
+                refused.append(f"{action}: {err}")
+            else:
+                accepted.append(action)
+        self._last_started_operation = None
+        _LOGGER.debug(f"{self.serial}: cancel accepted={accepted} refused={refused}")
+        if not accepted:
+            if all("Code: 2039" in r for r in refused):
+                # 2039 ("device busy") is also returned when nothing can be cancelled.
+                raise HomeAssistantError(
+                    f"{self.name} refused to cancel (code 2039, \"device busy\"). "
+                    "The Luma also reports this when no operation is running."
+                )
+            raise HomeAssistantError(f"Failed to cancel the current operation on {self.name}: {'; '.join(refused)}")
 
     async def trigger_open_door(self) -> None:
         """Open the litter box door."""

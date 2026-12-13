@@ -827,7 +827,7 @@ class PetLibroAPI:
             raise
 
 
-    async def exec_device_command(self, serial: str, action: str):
+    async def exec_device_command(self, serial: str, action: str, log_errors: bool = True):
         """Execute a device command via execCmdService.
 
         Discovered actions for the Luma Smart Litter Box:
@@ -849,7 +849,8 @@ class PetLibroAPI:
             _LOGGER.debug(f"execCmdService({action}) returned: {response}")
             return response
         except Exception as e:
-            _LOGGER.error(f"Failed to exec command {action} for device {serial}: {e}")
+            if log_errors:
+                _LOGGER.error(f"Failed to exec command {action} for device {serial}: {e}")
             raise
 
     async def trigger_manual_clean(self, serial: str):
