@@ -106,6 +106,79 @@
     },
     "entity": {
         "sensor": {
+            "litter_box_weight_percent": {
+                "name": "Gewicht (Waage, %)"
+            },
+            "exception_message": {
+                "name": "Fehlermeldung"
+            },
+            "running_state": {
+                "name": "Betriebszustand",
+                "state": {
+                    "idle": "Leerlauf",
+                    "paused": "Pausiert",
+                    "leveling": "Nivellierung"
+                }
+            },
+            "warehouse_surplus_grain": {
+                "name": "Streustand",
+                "state": {
+                    "good": "Gut",
+                    "low": "Niedrig"
+                }
+            },
+            "garbage_warehouse_state": {
+                "name": "Abfallbehälter Status",
+                "state": {
+                    "normal": "Normal",
+                    "full": "Voll"
+                }
+            },
+            "deodorization_mode": {
+                "name": "Geruchskontrolle Modus",
+                "state": {
+                    "smart": "Während der Reinigung",
+                    "period": "Zeitplan"
+                }
+            },
+            "door_state": {
+                "name": "Abfalleimer-Klappe",
+                "state": {
+                    "open": "Offen",
+                    "close": "Geschlossen",
+                    "opening": "Öffnet",
+                    "closing": "Schließt"
+                }
+            },
+            "mat_state": {
+                "name": "Mattenzustand",
+                "state": {
+                    "good": "Gut",
+                    "need_replace": "Wechsel nötig",
+                    "need_clean": "Reinigung nötig"
+                }
+            },
+            "clean_state": {
+                "name": "Sauberkeit",
+                "state": {
+                    "good": "Gut",
+                    "need_clean": "Reinigung nötig"
+                }
+            },
+            "filter_state": {
+                "name": "Filterzustand",
+                "state": {
+                    "good": "Gut",
+                    "need_replace": "Wechsel nötig",
+                    "need_clean": "Reinigung nötig"
+                }
+            },
+            "remaining_mat_days": {
+                "name": "Matte: Tage bis zum Wechsel"
+            },
+            "remaining_replacement_days": {
+                "name": "Filter: Tage bis zum Wechsel"
+            },
             "wifi_ssid": {
                 "name": "Wi-Fi SSID"
             },
@@ -158,7 +231,7 @@
                 "name": "Heutige Wassermenge (mL)"
             },
             "weight": {
-                "name": "Aktuelles Gewicht"
+                "name": "Gewicht (Waage)"
             },
             "weight_percent": {
                 "name": "Verbleibendes Wasser (%)"
@@ -267,6 +340,84 @@
             }
         },
         "switch": {
+            "notice_mat_replacement": {
+                "name": "Benachrichtigung: Matte wechseln"
+            },
+            "notice_garbage_bag": {
+                "name": "Benachrichtigung: Müllbeutel wechseln"
+            },
+            "notice_health": {
+                "name": "Benachrichtigung: Gesundheit"
+            },
+            "notice_device_cleaning": {
+                "name": "Benachrichtigung: Gerätereinigung"
+            },
+            "notice_filter_replacement": {
+                "name": "Benachrichtigung: Filterwechsel"
+            },
+            "notice_low_litter": {
+                "name": "Benachrichtigung: Wenig Streu"
+            },
+            "notice_waste_bin_full": {
+                "name": "Benachrichtigung: Mülleimer voll"
+            },
+            "notice_cleaning_completed": {
+                "name": "Benachrichtigung: Reinigung abgeschlossen"
+            },
+            "notice_toilet_finished": {
+                "name": "Benachrichtigung: Toilettengang beendet"
+            },
+            "notice_pet_entered": {
+                "name": "Benachrichtigung: Haustier betritt Toilette"
+            },
+            "notifications_enabled": {
+                "name": "Benachrichtigungen"
+            },
+            "sleep_deodorization": {
+                "name": "Geruchskontrolle im Schlafmodus"
+            },
+            "sleep_auto_clean": {
+                "name": "Reinigung im Schlafmodus"
+            },
+            "enable_sleep_mode": {
+                "name": "Schlafmodus aktivieren"
+            },
+            "waste_cover_assist": {
+                "name": "Hilfe bei der Abfallabdeckung"
+            },
+            "avoid_repeat_clean": {
+                "name": "Wiederholte Reinigung vermeiden"
+            },
+            "clean_mode_enable": {
+                "name": "Reinigungsmodus"
+            },
+            "hardware_button_lock": {
+                "name": "Kindersicherung"
+            },
+            "camera_auto_night_vision": {
+                "name": "Automatische Nachtsicht"
+            },
+            "camera_audio_recording": {
+                "name": "Audio-Aufnahme"
+            },
+            "camera_fill_light": {
+                "name": "Licht auffüllen"
+            },
+            "deodorization_timer_off_switch": {
+                "name": "Manuelle Geruchskontrolle Zeitgesteuerte Abschaltung"
+            },
+            "deodorization_mode_switch": {
+                "name": "Automatische Geruchskontrolle"
+            },
+            "light_switch": {
+                "name": "Kontrollleuchten"
+            },
+            "sound_switch": {
+                "name": "Ton"
+            },
+            "manual_deodorization_switch": {
+                "name": "Manuelle Geruchskontrolle"
+            },
             "child_lock_switch": {
                 "name": "Tastensperre"
             },
@@ -281,6 +432,30 @@
             }
         },
         "button": {
+            "filter_reset": {
+                "name": "Filterzyklus zurücksetzen"
+            },
+            "cleaning_reset": {
+                "name": "Reinigungszyklus zurücksetzen"
+            },
+            "trigger_close_door": {
+                "name": "Klappe schließen"
+            },
+            "trigger_open_door": {
+                "name": "Klappe öffnen"
+            },
+            "trigger_stop_action": {
+                "name": "Aktuellen Vorgang abbrechen"
+            },
+            "trigger_level_litter": {
+                "name": "Nivellierung"
+            },
+            "trigger_empty_waste": {
+                "name": "Alles leeren"
+            },
+            "trigger_clean": {
+                "name": "Reinigung"
+            },
             "manual_feed": {
                 "name": "Manuell füttern"
             },
@@ -316,6 +491,24 @@
             }
         },
         "binary_sensor": {
+            "light_switch": {
+                "name": "Kontrollleuchten"
+            },
+            "barn_door_error": {
+                "name": "Klappenfehler"
+            },
+            "device_stopped_working": {
+                "name": "Gerätefehler"
+            },
+            "deodorization_state_on": {
+                "name": "Geruchskontrolle aktiv"
+            },
+            "rubbish_inplace_state": {
+                "name": "Abfallbehälter eingesetzt"
+            },
+            "rubbish_full_state": {
+                "name": "Abfallbehälter voll"
+            },
             "door_state": {
                 "name": "Klappe"
             },
@@ -332,7 +525,7 @@
                 "name": "Wi-Fi"
             },
             "whether_in_sleep_mode": {
-                "name": "Standby Modus"
+                "name": "Schlafmodus"
             },
             "enable_low_battery_notice": {
                 "name": "Batteriestatus"
@@ -348,6 +541,12 @@
             }
         },
         "number": {
+            "luma_volume": {
+                "name": "Lautstärke"
+            },
+            "clean_delay_minutes": {
+                "name": "Verzögerung der Reinigung"
+            },
             "sound_level": {
                 "name": "Lautstärke"
             },
@@ -383,6 +582,60 @@
             }
         },
         "select": {
+            "clean_mode_type": {
+                "name": "Reinigungsart",
+                "state": {
+                    "auto": "Automatische Reinigung",
+                    "plan": "Geplante Reinigung"
+                }
+            },
+            "recognition_sensitivity": {
+                "name": "Haustiererkennung",
+                "state": {
+                    "lowest": "Niedrigste",
+                    "medium": "Mittel",
+                    "highest": "Höchste"
+                }
+            },
+            "camera_active_hours": {
+                "name": "Kamera Aktive Stunden",
+                "state": {
+                    "all_day": "Ganztags",
+                    "custom": "Benutzerdef. Zeiten"
+                }
+            },
+            "deodorization_timer_off_interval": {
+                "name": "Manuelle Geruchskontrolle Abschaltung nach",
+                "state": {
+                    "5": "5 Minuten",
+                    "10": "10 Minuten",
+                    "15": "15 Minuten",
+                    "30": "30 Minuten",
+                    "60": "60 Minuten",
+                    "120": "120 Minuten"
+                }
+            },
+            "manual_deodorization_wind_speed": {
+                "name": "Manuelle Geruchskontrolle Lüftergeschwindigkeit",
+                "state": {
+                    "low": "Niedrig",
+                    "high": "Hoch"
+                }
+            },
+            "deodorization_auto_mode": {
+                "name": "Geruchskontrolle Auto-On",
+                "state": {
+                    "during_cleaning": "Während der Reinigung",
+                    "schedule": "Zeitplan"
+                }
+            },
+            "deodorization_wind_speed": {
+                "name": "Automatische Geruchskontrolle Lüftergeschwindigkeit",
+                "state": {
+                    "low": "Niedrig",
+                    "high": "Hoch"
+                }
+            },
             "lid_speed": {
                 "name": "Deckelgeschwindigkeit"
             },
@@ -402,6 +655,26 @@
                     "male": "Männlich",
                     "female": "Weiblich"
                 }
+            }
+        },
+        "time": {
+            "sleep_end_time": {
+                "name": "Schlafmodus Ende"
+            },
+            "sleep_start_time": {
+                "name": "Schlafmodus Start"
+            },
+            "camera_end_time": {
+                "name": "Kamera Aktive Stunden Ende"
+            },
+            "camera_start_time": {
+                "name": "Kamera Aktive Stunden Start"
+            },
+            "deodorization_start_time": {
+                "name": "Geruchskontrolle Zeitplan Start"
+            },
+            "deodorization_end_time": {
+                "name": "Geruchskontrolle Zeitplan Ende"
             }
         },
         "text": {

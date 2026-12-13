@@ -57,6 +57,10 @@ class PetLibroSensorEntityDescription(SensorEntityDescription, PetLibroEntityDes
     should_report: Callable[[_DeviceT], bool] = lambda _: True
     supported_fn: Callable[[_DeviceT], bool] = lambda _: True
     petlibro_unit: API | str | None = None
+    # Known API values (lower case) of an enum sensor. The state is the API
+    # value in lower case so it can be translated; values not listed here are
+    # still shown (untranslated) instead of being rejected.
+    enum_states: tuple[str, ...] | None = None
 
 
 class PetLibroSensorEntity(PetLibroEntity[_DeviceT], SensorEntity):
@@ -79,9 +83,29 @@ class PetLibroSensorEntity(PetLibroEntity[_DeviceT], SensorEntity):
         
         self._last_sensor_state = {}
 
+    def _enum_value(self) -> str | None:
+        if not self.entity_description.should_report(self.device):
+            return None
+        val = getattr(self.device, self.key, None)
+        if val is None or str(val).strip() == "" or str(val).lower() == "unknown":
+            return None
+        return str(val).strip().lower()
+
+    @property
+    def options(self) -> list[str] | None:
+        """Options of an enum sensor, including an unexpected current value."""
+        if (states := self.entity_description.enum_states) is None:
+            return super().options
+        options = list(states)
+        if (current := self._enum_value()) is not None and current not in options:
+            options.append(current)
+        return options
+
     @property
     def native_value(self) -> float | datetime | str | None:
         """Return the state."""        
+        if self.entity_description.enum_states is not None:
+            return self._enum_value()
         match self.key:
             case "today_eating_time":
                 return getattr(self.device, self.key, 0)
@@ -1596,21 +1620,6 @@ DEVICE_SENSOR_MAP: dict[type[Device], list[PetLibroSensorEntityDescription]] = {
             name="Wi-Fi Signal Strength"
         ),
         PetLibroSensorEntityDescription[LumaSmartLitterBox](
-            key="electric_quantity",
-            translation_key="electric_quantity",
-            icon="mdi:battery",
-            native_unit_of_measurement="%",
-            device_class=SensorDeviceClass.BATTERY,
-            state_class=SensorStateClass.MEASUREMENT,
-            name="Battery / AC %"
-        ),
-        PetLibroSensorEntityDescription[LumaSmartLitterBox](
-            key="battery_state",
-            translation_key="battery_state",
-            icon="mdi:battery",
-            name="Battery Level"
-        ),
-        PetLibroSensorEntityDescription[LumaSmartLitterBox](
             key="remaining_replacement_days",
             translation_key="remaining_replacement_days",
             icon="mdi:air-filter",
@@ -1640,60 +1649,64 @@ DEVICE_SENSOR_MAP: dict[type[Device], list[PetLibroSensorEntityDescription]] = {
         PetLibroSensorEntityDescription[LumaSmartLitterBox](
             key="filter_state",
             translation_key="filter_state",
+            device_class=SensorDeviceClass.ENUM,
+            enum_states=("good", "need_replace", "need_clean"),
             icon="mdi:air-filter",
             name="Filter State"
         ),
         PetLibroSensorEntityDescription[LumaSmartLitterBox](
             key="clean_state",
             translation_key="clean_state",
+            device_class=SensorDeviceClass.ENUM,
+            enum_states=("good", "need_clean"),
             icon="mdi:broom",
             name="Cleanliness State"
         ),
         PetLibroSensorEntityDescription[LumaSmartLitterBox](
             key="mat_state",
             translation_key="mat_state",
+            device_class=SensorDeviceClass.ENUM,
+            enum_states=("good", "need_replace", "need_clean"),
             icon="mdi:rectangle-outline",
             name="Mat State"
         ),
         PetLibroSensorEntityDescription[LumaSmartLitterBox](
             key="door_state",
             translation_key="door_state",
+            device_class=SensorDeviceClass.ENUM,
+            enum_states=("open", "close", "opening", "closing"),
             icon="mdi:door",
-            name="Door State"
-        ),
-        PetLibroSensorEntityDescription[LumaSmartLitterBox](
-            key="vacuum_mode",
-            translation_key="vacuum_mode",
-            icon="mdi:robot-vacuum",
-            name="Vacuum Mode"
-        ),
-        PetLibroSensorEntityDescription[LumaSmartLitterBox](
-            key="throw_mode",
-            translation_key="throw_mode",
-            icon="mdi:delete-variant",
-            name="Throw Mode"
+            name="Waste Bin Door"
         ),
         PetLibroSensorEntityDescription[LumaSmartLitterBox](
             key="deodorization_mode",
             translation_key="deodorization_mode",
+            device_class=SensorDeviceClass.ENUM,
+            enum_states=("smart", "period"),
             icon="mdi:air-purifier",
             name="Deodorization Mode"
         ),
         PetLibroSensorEntityDescription[LumaSmartLitterBox](
             key="garbage_warehouse_state",
             translation_key="garbage_warehouse_state",
+            device_class=SensorDeviceClass.ENUM,
+            enum_states=("normal", "full"),
             icon="mdi:delete-variant",
             name="Waste Bin State"
         ),
         PetLibroSensorEntityDescription[LumaSmartLitterBox](
             key="warehouse_surplus_grain",
             translation_key="warehouse_surplus_grain",
+            device_class=SensorDeviceClass.ENUM,
+            enum_states=("good", "low"),
             icon="mdi:sack",
             name="Litter Level"
         ),
         PetLibroSensorEntityDescription[LumaSmartLitterBox](
             key="running_state",
             translation_key="running_state",
+            device_class=SensorDeviceClass.ENUM,
+            enum_states=("idle", "paused", "leveling"),
             icon="mdi:state-machine",
             name="Running State"
         ),
@@ -1711,29 +1724,15 @@ DEVICE_SENSOR_MAP: dict[type[Device], list[PetLibroSensorEntityDescription]] = {
             native_unit_of_measurement="g",
             device_class=SensorDeviceClass.WEIGHT,
             state_class=SensorStateClass.MEASUREMENT,
-            name="Litter Weight",
+            name="Weight (Scale)",
         ),
         PetLibroSensorEntityDescription[LumaSmartLitterBox](
             key="weight_percent",
-            translation_key="weight_percent",
+            translation_key="litter_box_weight_percent",
             icon="mdi:gauge",
             native_unit_of_measurement="%",
             state_class=SensorStateClass.MEASUREMENT,
-            name="Litter Level",
-        ),
-        PetLibroSensorEntityDescription[LumaSmartLitterBox](
-            key="clean_mode",
-            translation_key="clean_mode",
-            icon="mdi:cog",
-            name="Clean Mode",
-        ),
-        PetLibroSensorEntityDescription[LumaSmartLitterBox](
-            key="volume",
-            translation_key="volume",
-            icon="mdi:volume-high",
-            native_unit_of_measurement="%",
-            state_class=SensorStateClass.MEASUREMENT,
-            name="Volume",
+            name="Weight (Scale, %)",
         ),
     ],
 }

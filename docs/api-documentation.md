@@ -467,14 +467,19 @@ Execute a device command.
 | `RESTART_CLEAN` | Resume cleaning |
 | `EMPTY` | Empty waste bin |
 | `STOP_EMPTY` | Stop emptying |
+| `SUSPEND_EMPTY` | Pause emptying |
 | `RESTART_EMPTY` | Resume emptying |
 | `LEVELING` | Level litter |
+| `STOP_LEVELING` | Stop leveling |
+| `SUSPEND_LEVELING` | Pause leveling |
 | `RESTART_LEVELING` | Resume leveling |
-| `VACUUM` | Air purifier on |
 | `OPEN_DOOR` | Open door |
 | `CLOSE_DOOR` | Close door |
-| `STOP` | Stop current action |
 | `CANCEL` | Cancel current action |
+
+The Luma (PLLB001) refuses `STOP`, `VACUUM` and `PURIFY` with `SYSTEM_ERROR`
+(1001). Use the `STOP_*` action for the running operation, and start manual
+odor control with `manualDeodorizationSwitch` (see `updateDeodorizationSetting`).
 
 ### POST /device/setting/updateCleanModeSetting
 
@@ -484,9 +489,21 @@ Set clean mode.
 
 ### POST /device/setting/updateDeodorizationSetting
 
-Set deodorization.
+Set odor control (Luma). Accepts partial updates; fields not sent keep their value.
 
-**Request:** `{"deviceSn": "<sn>", "deodorizationMode": "auto", "deodorizationModeSwitch": true}`
+**Request:** `{"deviceSn": "<sn>", "deodorizationMode": "SMART", "deodorizationModeSwitch": true}`
+
+| Field | Type | Description |
+|---|---|---|
+| `deodorizationModeSwitch` | bool | Automatic odor control on/off |
+| `deodorizationMode` | string | `SMART` (enable during cleaning) or `PERIOD` (schedule) |
+| `deodorizationStartTime` / `deodorizationEndTime` | string | Schedule, `"HH:MM"`; the app stores the same values in `deodorizationStartTimeUtc` / `deodorizationEndTimeUtc` |
+| `deodorizationWindSpeed` | string | Fan speed `LOW` / `HIGH` |
+| `manualDeodorizationSwitch` | bool | Manual odor control running |
+
+The current values are returned by `getAttributeSetting`. `actDeodorizationMode` in
+`/data/data/realInfo` is the trigger that is currently acting (e.g. `MANUAL`), not the
+configured mode.
 
 ## Event Endpoints
 

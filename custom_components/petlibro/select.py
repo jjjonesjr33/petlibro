@@ -18,6 +18,7 @@ from homeassistant.components.select import (
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.core import callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.const import Platform
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.config_entries import ConfigEntry  # Added ConfigEntry import
@@ -71,6 +72,10 @@ class PetLibroSelectEntityDescription(SelectEntityDescription, PetLibroEntityDes
     method: Callable[[_DeviceT, str], Any] = field(default=lambda d,_: True)  # Default lambda function
     current_selection: Callable[[_DeviceT], str] | None = lambda _: None  # Default to None
     petlibro_unit: APIKey | str | None = None
+    # When False the state always comes from the device data after the
+    # method ran (no optimistic _attr_current_option), so later changes made
+    # in the app show up in Home Assistant.
+    optimistic: bool = True
 
 class PetLibroSelectEntity(PetLibroEntity[_DeviceT], RestoreEntity, SelectEntity):
     """PETLIBRO select entity."""
@@ -153,10 +158,12 @@ class PetLibroSelectEntity(PetLibroEntity[_DeviceT], RestoreEntity, SelectEntity
                         await method(self.device, current_selection)
 
             # Immediately reflect the user's choice if it's a valid option
-            if current_selection in self.options:
+            if self.entity_description.optimistic and current_selection in self.options:
                 self._attr_current_option = current_selection
                 self.async_write_ha_state()
             _LOGGER.debug(f"Current option {current_selection} set successfully for {self.device.name}")
+        except HomeAssistantError:
+            raise
         except Exception as e:
             _LOGGER.error(f"Error setting current option {current_selection} for {self.device.name}: {e}")
 
@@ -471,6 +478,77 @@ DEVICE_SELECT_MAP: dict[type[Device], list[PetLibroSelectEntityDescription]] = {
         ),
     ],
     LumaSmartLitterBox: [
+        PetLibroSelectEntityDescription[LumaSmartLitterBox](
+            key="deodorization_auto_mode",
+            translation_key="deodorization_auto_mode",
+            icon="mdi:air-filter",
+            options=["during_cleaning", "schedule"],
+            current_selection=lambda d: {"SMART": "during_cleaning", "PERIOD": "schedule"}.get(d.deodorization_mode),
+            method=lambda d, opt: d.set_deodorization_mode({"during_cleaning": "SMART", "schedule": "PERIOD"}[opt]),
+            optimistic=False,
+            name="Odor control auto-on",
+        ),
+        PetLibroSelectEntityDescription[LumaSmartLitterBox](
+            key="deodorization_wind_speed",
+            translation_key="deodorization_wind_speed",
+            icon="mdi:fan",
+            options=["low", "high"],
+            current_selection=lambda d: (d.deodorization_wind_speed or "").lower() or None,
+            method=lambda d, opt: d.set_deodorization_wind_speed(opt.upper()),
+            optimistic=False,
+            name="Automatic odor control fan speed",
+        ),
+        PetLibroSelectEntityDescription[LumaSmartLitterBox](
+            key="manual_deodorization_wind_speed",
+            translation_key="manual_deodorization_wind_speed",
+            icon="mdi:fan",
+            options=["low", "high"],
+            current_selection=lambda d: (d.manual_deodorization_wind_speed or "").lower() or None,
+            method=lambda d, opt: d.set_manual_deodorization_wind_speed(opt.upper()),
+            optimistic=False,
+            name="Manual odor control fan speed",
+        ),
+        PetLibroSelectEntityDescription[LumaSmartLitterBox](
+            key="deodorization_timer_off_interval",
+            translation_key="deodorization_timer_off_interval",
+            icon="mdi:timer-outline",
+            # Values offered by the app (minutes)
+            options=["5", "10", "15", "30", "60", "120"],
+            current_selection=lambda d: str(d.deodorization_timer_off_interval) if d.deodorization_timer_off_interval is not None else None,
+            method=lambda d, opt: d.set_deodorization_timer_off_interval(int(opt)),
+            optimistic=False,
+            name="Manual odor control shut-off after",
+        ),
+        PetLibroSelectEntityDescription[LumaSmartLitterBox](
+            key="camera_active_hours",
+            translation_key="camera_active_hours",
+            icon="mdi:cctv",
+            options=["all_day", "custom"],
+            current_selection=lambda d: d.camera_active_hours,
+            method=lambda d, opt: d.set_camera_active_hours(opt),
+            optimistic=False,
+            name="Camera Active Hours",
+        ),
+        PetLibroSelectEntityDescription[LumaSmartLitterBox](
+            key="recognition_sensitivity",
+            translation_key="recognition_sensitivity",
+            icon="mdi:cat",
+            options=["lowest", "medium", "highest"],
+            current_selection=lambda d: d.recognition_sensitivity,
+            method=lambda d, opt: d.set_recognition_sensitivity(opt),
+            optimistic=False,
+            name="Pet Recognition Sensitivity",
+        ),
+        PetLibroSelectEntityDescription[LumaSmartLitterBox](
+            key="clean_mode",
+            translation_key="clean_mode_type",
+            icon="mdi:broom",
+            options=["auto", "plan"],
+            current_selection=lambda d: (d.clean_mode or "").lower() or None,
+            method=lambda d, opt: d.set_clean_mode(opt.upper()),
+            optimistic=False,
+            name="Cleaning Type",
+        ),
     ],
 }
 

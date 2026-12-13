@@ -827,16 +827,16 @@ class PetLibroAPI:
             raise
 
 
-    async def exec_device_command(self, serial: str, action: str):
+    async def exec_device_command(self, serial: str, action: str, log_errors: bool = True):
         """Execute a device command via execCmdService.
 
         Discovered actions for the Luma Smart Litter Box:
           CLEAN / STOP_CLEAN / SUSPEND_CLEAN / RESTART_CLEAN
-          EMPTY / STOP_EMPTY / RESTART_EMPTY
-          LEVELING / RESTART_LEVELING
-          VACUUM (air purifier)
+          EMPTY / STOP_EMPTY / SUSPEND_EMPTY / RESTART_EMPTY
+          LEVELING / STOP_LEVELING / SUSPEND_LEVELING / RESTART_LEVELING
           OPEN_DOOR / CLOSE_DOOR
-          STOP / CANCEL
+        The PETLIBRO app (1.9.80) has no plain STOP action for the Luma; it
+        is refused with SYSTEM_ERROR (1001).
         """
         _LOGGER.debug(f"Executing device command: serial={serial}, action={action}")
         try:
@@ -849,7 +849,8 @@ class PetLibroAPI:
             _LOGGER.debug(f"execCmdService({action}) returned: {response}")
             return response
         except Exception as e:
-            _LOGGER.error(f"Failed to exec command {action} for device {serial}: {e}")
+            if log_errors:
+                _LOGGER.error(f"Failed to exec command {action} for device {serial}: {e}")
             raise
 
     async def trigger_manual_clean(self, serial: str):
@@ -875,10 +876,6 @@ class PetLibroAPI:
     async def trigger_close_door(self, serial: str):
         """Close the litter box door."""
         return await self.exec_device_command(serial, "CLOSE_DOOR")
-
-    async def trigger_vacuum(self, serial: str):
-        """Trigger the air purifier (vacuum) on a litter box device."""
-        return await self.exec_device_command(serial, "VACUUM")
 
     async def set_clean_mode(self, serial: str, clean_mode: str, auto_delay_sec: int = 60):
         """Set the litter box clean mode (AUTO/MANUAL) and auto-delay."""
@@ -909,6 +906,69 @@ class PetLibroAPI:
         except Exception as e:
             _LOGGER.error(f"Failed to set deodorization for device {serial}: {e}")
             raise
+
+    async def update_deodorization_setting(self, serial: str, fields: dict):
+        """Update odor control settings ("Automatic Odor Control" / "Manual Odor Control" in the app).
+
+        Fields as returned by getAttributeSetting, e.g. deodorizationMode,
+        deodorizationModeSwitch, deodorizationWindSpeed,
+        deodorizationStartTime / deodorizationEndTime ("HH:MM").
+        """
+        _LOGGER.debug(f"Updating deodorization setting: serial={serial}, fields={fields}")
+        return await self.session.post("/device/setting/updateDeodorizationSetting", json={
+            "deviceSn": serial,
+            **fields,
+        })
+
+    async def device_notice_settings(self, serial: str) -> Dict[str, Any]:
+        """Notification settings of a device (getNoticeSetting)."""
+        return await self.session.post_serial("/device/setting/getNoticeSetting", serial)
+
+    async def update_litter_box_notice_setting(self, serial: str, fields: dict):
+        """Update litter box notification switches (partial updates), e.g. lowLitterNoticeSwitch."""
+        _LOGGER.debug(f"Updating litter box notice setting: serial={serial}, fields={fields}")
+        return await self.session.post("/device/setting/updateLitterBoxNoticeSetting", json={"deviceSn": serial, **fields})
+
+    async def update_notice_setting(self, serial: str, fields: dict):
+        """Update the general notification settings (enableNotice, noticeType, notice times)."""
+        _LOGGER.debug(f"Updating notice setting: serial={serial}, fields={fields}")
+        return await self.session.post("/device/setting/updateNoticeSetting", json={"deviceSn": serial, **fields})
+
+    async def update_sleep_mode_setting(self, serial: str, fields: dict):
+        """Update sleep mode settings (partial updates): enableSleepMode, sleepModeType,
+        sleepStartTime / sleepEndTime ("HH:MM", only stored with sleepModeType 2),
+        enableAutoCleanInSleepMode, enableDeodorizationInSleepMode."""
+        _LOGGER.debug(f"Updating sleep mode setting: serial={serial}, fields={fields}")
+        return await self.session.post("/device/setting/updateSleepModeSetting", json={"deviceSn": serial, **fields})
+
+    async def update_clean_mode_setting(self, serial: str, fields: dict):
+        """Update litter box cleaning settings (partial updates).
+
+        Fields as returned by getAttributeSetting: cleanModeEnable, cleanMode
+        (AUTO / PLAN), autoDelaySec, avoidRepeatClean, enableAdsorption.
+        """
+        _LOGGER.debug(f"Updating clean mode setting: serial={serial}, fields={fields}")
+        return await self.session.post("/device/setting/updateCleanModeSetting", json={"deviceSn": serial, **fields})
+
+    async def update_pc_camera_setting(self, serial: str, fields: dict):
+        """Update camera settings of the Luma (updatePCCameraSetting, partial updates).
+
+        Fields as returned by getAttributeSetting: enableFillLight,
+        enableAudioRecording, nightVisionMode, cameraAgingType,
+        cameraStartTime / cameraEndTime ("HH:MM").
+        """
+        _LOGGER.debug(f"Updating camera setting: serial={serial}, fields={fields}")
+        return await self.session.post("/device/setting/updatePCCameraSetting", json={"deviceSn": serial, **fields})
+
+    async def update_ai_threshold_level(self, serial: str, reid_level: str):
+        """Set the pet recognition level ("0" highest ... "2" lowest sensitivity)."""
+        _LOGGER.debug(f"Updating AI threshold level: serial={serial}, reidLevel={reid_level}")
+        return await self.session.post("/device/setting/updateAiThresholdLevel", json={"deviceSn": serial, "reidLevel": reid_level})
+
+    async def set_hardware_button_lock(self, serial: str, enable: bool):
+        """Lock or unlock the device's hardware buttons (child lock)."""
+        _LOGGER.debug(f"Setting hardware button lock: serial={serial}, enable={enable}")
+        return await self.session.post("/device/setting/disableHardwareButton", json={"deviceSn": serial, "enable": enable})
 
     async def set_volume(self, serial: str, volume: int):
         """Set speaker volume (0-100)."""
@@ -1513,26 +1573,6 @@ class PetLibroAPI:
             "soundAgingType": 1,
             "soundStartTime": None,
             "soundEndTime": None
-        })
-
-    async def set_light_on(self, serial: str):
-        """Trigger turn light on"""
-        await self.session.post("/device/setting/updateLightingSetting", json={
-            "deviceSn": serial,
-            "lightSwitch": True,
-            "lightAgingType": 1,
-            "soundStartTime": None,
-            "soundEndTime": None
-        })
-    
-    async def set_light_off(self, serial: str):
-        """Trigger turn light off"""
-        await self.session.post("/device/setting/updateLightingSetting", json={
-            "deviceSn": serial,
-            "lightSwitch": False,
-            "lightAgingType": 1,
-            "lightingStartTime": None,
-            "lightingEndTime": None
         })
 
     async def set_sleep_on(self, serial: str):
