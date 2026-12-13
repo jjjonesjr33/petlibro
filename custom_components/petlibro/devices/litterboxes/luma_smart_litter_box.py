@@ -492,15 +492,6 @@ class LumaSmartLitterBox(Device):
         """Close the litter box door."""
         await self._call("close door", self.api.trigger_close_door(self.serial))
 
-    async def trigger_vacuum(self) -> None:
-        """Start manual odor control.
-
-        The Luma has no air purifier command: VACUUM and PURIFY are both
-        refused with SYSTEM_ERROR (1001). The app starts manual odor control
-        by setting manualDeodorizationSwitch.
-        """
-        await self.set_manual_deodorization(True)
-
     async def set_manual_lid_open(self) -> None:
         """Open the barn door / lid (legacy doorStateChange endpoint)."""
         await self._call("open lid", self.api.set_manual_lid_open(self.serial))
@@ -560,7 +551,11 @@ class LumaSmartLitterBox(Device):
         await self._update_deodorization(f"set odor control mode to {mode}", **fields)
 
     async def set_manual_deodorization(self, value: bool) -> None:
-        """Start or stop manual odor control ("Manual Odor Control" in the app)."""
+        """Start or stop manual odor control ("Manual Odor Control" in the app).
+
+        The Luma has no air purifier command: execCmdService VACUUM and PURIFY
+        are both refused with SYSTEM_ERROR (1001).
+        """
         await self._update_deodorization(
             f"set manual odor control to {value}", manualDeodorizationSwitch=value
         )

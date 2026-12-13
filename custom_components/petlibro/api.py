@@ -877,10 +877,6 @@ class PetLibroAPI:
         """Close the litter box door."""
         return await self.exec_device_command(serial, "CLOSE_DOOR")
 
-    async def trigger_vacuum(self, serial: str):
-        """Trigger the air purifier (vacuum) on a litter box device."""
-        return await self.exec_device_command(serial, "VACUUM")
-
     async def set_clean_mode(self, serial: str, clean_mode: str, auto_delay_sec: int = 60):
         """Set the litter box clean mode (AUTO/MANUAL) and auto-delay."""
         _LOGGER.debug(f"Setting clean mode: serial={serial}, mode={clean_mode}, delay={auto_delay_sec}")
