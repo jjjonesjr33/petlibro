@@ -100,18 +100,23 @@ class PetLibroBinarySensorEntity(PetLibroEntity[_DeviceT], BinarySensorEntity):
 
         state = getattr(self.device, self.entity_description.key, None)
 
-        last_state = getattr(self, '_last_state', None)
-        initial_log_done = getattr(self, '_initial_log_done', False)
+        # Only the connectivity sensor says anything about the device being
+        # online; other binary sensors (door, indicator, ...) turning off are
+        # normal state changes and must not be reported as "offline".
+        if self.entity_description.key == "online":
+            last_state = getattr(self, '_last_state', None)
+            initial_log_done = getattr(self, '_initial_log_done', False)
 
-        if not initial_log_done:
-            self._initial_log_done = True
-        elif last_state != state:
-            if state:
-                _LOGGER.info(f"Device {self.device.name} is online.")
-            else:
-                _LOGGER.warning(f"Device {self.device.name} is offline.")
+            if not initial_log_done:
+                self._initial_log_done = True
+            elif last_state != state:
+                if state:
+                    _LOGGER.info(f"Device {self.device.name} is online.")
+                else:
+                    _LOGGER.warning(f"Device {self.device.name} is offline.")
 
-        self._last_state = state
+            self._last_state = state
+
         return bool(state)
 
     @property
