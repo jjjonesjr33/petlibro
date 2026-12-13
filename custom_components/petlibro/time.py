@@ -61,6 +61,22 @@ DEVICE_TIME_MAP: dict[type[Device], list[PetLibroTimeEntityDescription]] = {
             set_fn=lambda d, value: d.set_deodorization_end_time(value),
             name="Odor control schedule end",
         ),
+        PetLibroTimeEntityDescription[LumaSmartLitterBox](
+            key="camera_start_time",
+            translation_key="camera_start_time",
+            icon="mdi:clock-start",
+            value_fn=lambda d: d.camera_start_time,
+            set_fn=lambda d, value: d.set_camera_start_time(value),
+            name="Camera Active Hours Start",
+        ),
+        PetLibroTimeEntityDescription[LumaSmartLitterBox](
+            key="camera_end_time",
+            translation_key="camera_end_time",
+            icon="mdi:clock-end",
+            value_fn=lambda d: d.camera_end_time,
+            set_fn=lambda d, value: d.set_camera_end_time(value),
+            name="Camera Active Hours End",
+        ),
     ],
 }
 

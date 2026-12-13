@@ -519,6 +519,26 @@ DEVICE_SELECT_MAP: dict[type[Device], list[PetLibroSelectEntityDescription]] = {
             optimistic=False,
             name="Manual odor control shut-off after",
         ),
+        PetLibroSelectEntityDescription[LumaSmartLitterBox](
+            key="camera_active_hours",
+            translation_key="camera_active_hours",
+            icon="mdi:cctv",
+            options=["all_day", "custom"],
+            current_selection=lambda d: d.camera_active_hours,
+            method=lambda d, opt: d.set_camera_active_hours(opt),
+            optimistic=False,
+            name="Camera Active Hours",
+        ),
+        PetLibroSelectEntityDescription[LumaSmartLitterBox](
+            key="recognition_sensitivity",
+            translation_key="recognition_sensitivity",
+            icon="mdi:cat",
+            options=["lowest", "medium", "highest"],
+            current_selection=lambda d: d.recognition_sensitivity,
+            method=lambda d, opt: d.set_recognition_sensitivity(opt),
+            optimistic=False,
+            name="Pet Recognition Sensitivity",
+        ),
     ],
 }
 

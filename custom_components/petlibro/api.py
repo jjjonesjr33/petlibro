@@ -920,6 +920,26 @@ class PetLibroAPI:
             **fields,
         })
 
+    async def update_pc_camera_setting(self, serial: str, fields: dict):
+        """Update camera settings of the Luma (updatePCCameraSetting, partial updates).
+
+        Fields as returned by getAttributeSetting: enableFillLight,
+        enableAudioRecording, nightVisionMode, cameraAgingType,
+        cameraStartTime / cameraEndTime ("HH:MM").
+        """
+        _LOGGER.debug(f"Updating camera setting: serial={serial}, fields={fields}")
+        return await self.session.post("/device/setting/updatePCCameraSetting", json={"deviceSn": serial, **fields})
+
+    async def update_ai_threshold_level(self, serial: str, reid_level: str):
+        """Set the pet recognition level ("0" highest ... "2" lowest sensitivity)."""
+        _LOGGER.debug(f"Updating AI threshold level: serial={serial}, reidLevel={reid_level}")
+        return await self.session.post("/device/setting/updateAiThresholdLevel", json={"deviceSn": serial, "reidLevel": reid_level})
+
+    async def set_hardware_button_lock(self, serial: str, enable: bool):
+        """Lock or unlock the device's hardware buttons (child lock)."""
+        _LOGGER.debug(f"Setting hardware button lock: serial={serial}, enable={enable}")
+        return await self.session.post("/device/setting/disableHardwareButton", json={"deviceSn": serial, "enable": enable})
+
     async def set_volume(self, serial: str, volume: int):
         """Set speaker volume (0-100)."""
         _LOGGER.debug(f"Setting volume: serial={serial}, volume={volume}")

@@ -351,6 +351,18 @@
             }
         },
         "switch": {
+            "hardware_button_lock": {
+                "name": "Kindersicherung"
+            },
+            "camera_auto_night_vision": {
+                "name": "Automatische Nachtsicht"
+            },
+            "camera_audio_recording": {
+                "name": "Audio-Aufnahme"
+            },
+            "camera_fill_light": {
+                "name": "Licht auffüllen"
+            },
             "deodorization_timer_off_switch": {
                 "name": "Manuelle Geruchskontrolle Zeitgesteuerte Abschaltung"
             },
@@ -524,6 +536,21 @@
             }
         },
         "select": {
+            "recognition_sensitivity": {
+                "name": "Haustiererkennung",
+                "state": {
+                    "lowest": "Niedrigste",
+                    "medium": "Mittel",
+                    "highest": "Höchste"
+                }
+            },
+            "camera_active_hours": {
+                "name": "Kamera Aktive Stunden",
+                "state": {
+                    "all_day": "Ganztags",
+                    "custom": "Benutzerdef. Zeiten"
+                }
+            },
             "deodorization_timer_off_interval": {
                 "name": "Manuelle Geruchskontrolle Abschaltung nach",
                 "state": {
@@ -578,6 +605,12 @@
             }
         },
         "time": {
+            "camera_end_time": {
+                "name": "Kamera Aktive Stunden Ende"
+            },
+            "camera_start_time": {
+                "name": "Kamera Aktive Stunden Start"
+            },
             "deodorization_start_time": {
                 "name": "Geruchskontrolle Zeitplan Start"
             },

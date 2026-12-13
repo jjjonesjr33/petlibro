@@ -460,6 +460,18 @@
             }
         },
         "switch": {
+            "hardware_button_lock": {
+                "name": "Child Lock"
+            },
+            "camera_auto_night_vision": {
+                "name": "Automatic Night Vision"
+            },
+            "camera_audio_recording": {
+                "name": "Audio Recording"
+            },
+            "camera_fill_light": {
+                "name": "Fill Light"
+            },
             "deodorization_timer_off_switch": {
                 "name": "Manual odor control timed shut-off"
             },
@@ -732,6 +744,21 @@
             }
         },
         "select": {
+            "recognition_sensitivity": {
+                "name": "Pet Recognition Sensitivity",
+                "state": {
+                    "lowest": "Lowest",
+                    "medium": "Medium",
+                    "highest": "Highest"
+                }
+            },
+            "camera_active_hours": {
+                "name": "Camera Active Hours",
+                "state": {
+                    "all_day": "All Day",
+                    "custom": "Custom Time"
+                }
+            },
             "deodorization_timer_off_interval": {
                 "name": "Manual odor control shut-off after",
                 "state": {
@@ -801,6 +828,12 @@
             }
         },
         "time": {
+            "camera_end_time": {
+                "name": "Camera Active Hours End"
+            },
+            "camera_start_time": {
+                "name": "Camera Active Hours Start"
+            },
             "deodorization_start_time": {
                 "name": "Odor control schedule start"
             },

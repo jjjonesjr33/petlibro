@@ -399,7 +399,48 @@ class LumaSmartLitterBox(Device):
 
     @property
     def disable_hardware_button(self) -> bool:
+        """Child lock: hardware buttons disabled."""
         return bool(self._data.get("getAttributeSetting", {}).get("disableHardwareButton", False))
+
+    # ── Camera settings ───────────────────────────────────────
+
+    # reidThreshold -> recognition level of the app's 3-step slider
+    _RECOGNITION_LEVELS = {"lowest": ("2", 0.75), "medium": ("1", 0.65), "highest": ("0", 0.55)}
+    DEFAULT_CAMERA_START = time(8, 0)
+    DEFAULT_CAMERA_END = time(20, 0)
+
+    @property
+    def camera_active_hours(self) -> str | None:
+        """"all_day" (cameraAgingType 1) or "custom" (2)."""
+        return {1: "all_day", 2: "custom"}.get(self._data.get("getAttributeSetting", {}).get("cameraAgingType"))
+
+    @property
+    def camera_start_time(self) -> time | None:
+        return self._parse_hhmm(self._data.get("getAttributeSetting", {}).get("cameraStartTime"))
+
+    @property
+    def camera_end_time(self) -> time | None:
+        return self._parse_hhmm(self._data.get("getAttributeSetting", {}).get("cameraEndTime"))
+
+    @property
+    def recognition_sensitivity(self) -> str | None:
+        val = self._data.get("getAttributeSetting", {}).get("reidThreshold")
+        if not isinstance(val, (int, float)):
+            return None
+        return next((k for k, (_, thr) in self._RECOGNITION_LEVELS.items() if abs(val - thr) < 0.001), None)
+
+    @property
+    def camera_fill_light(self) -> bool:
+        return bool(self._data.get("getAttributeSetting", {}).get("enableFillLight", False))
+
+    @property
+    def camera_audio_recording(self) -> bool:
+        return bool(self._data.get("getAttributeSetting", {}).get("enableAudioRecording", False))
+
+    @property
+    def camera_auto_night_vision(self) -> bool:
+        """Automatic night vision: AUTO_BLACK_WHITE = on, AUTO_FULL_COLOR = off."""
+        return self._data.get("getAttributeSetting", {}).get("nightVisionMode") == "AUTO_BLACK_WHITE"
 
     # ── Firmware / OTA ────────────────────────────────────────
 
@@ -610,6 +651,58 @@ class LumaSmartLitterBox(Device):
             f"set odor control schedule end to {value:%H:%M}",
             **self._schedule_fields(self.deodorization_start_time or self.DEFAULT_DEODORIZATION_START, value),
         )
+
+    async def _update_camera(self, action: str, **fields: Any) -> None:
+        await self._call(action, self.api.update_pc_camera_setting(self.serial, fields), refresh=True)
+
+    async def set_camera_fill_light(self, value: bool) -> None:
+        await self._update_camera(f"set fill light to {value}", enableFillLight=value)
+
+    async def set_camera_audio_recording(self, value: bool) -> None:
+        await self._update_camera(f"set audio recording to {value}", enableAudioRecording=value)
+
+    async def set_camera_auto_night_vision(self, value: bool) -> None:
+        mode = "AUTO_BLACK_WHITE" if value else "AUTO_FULL_COLOR"
+        await self._update_camera(f"set night vision to {mode}", nightVisionMode=mode)
+
+    async def set_camera_active_hours(self, mode: str) -> None:
+        """mode: "all_day" or "custom" (uses the stored times, else 08:00-20:00)."""
+        if mode == "all_day":
+            await self._update_camera("set camera active hours to all day", cameraAgingType=1)
+            return
+        start = self.camera_start_time or self.DEFAULT_CAMERA_START
+        end = self.camera_end_time or self.DEFAULT_CAMERA_END
+        await self._update_camera(
+            "set camera active hours to custom", cameraAgingType=2,
+            cameraStartTime=start.strftime("%H:%M"), cameraEndTime=end.strftime("%H:%M"),
+        )
+
+    async def _set_camera_times(self, start: time, end: time) -> None:
+        times = {"cameraStartTime": start.strftime("%H:%M"), "cameraEndTime": end.strftime("%H:%M")}
+        if self.camera_active_hours == "custom":
+            await self._update_camera("set camera active hours", cameraAgingType=2, **times)
+            return
+        # With "all day" the server ignores the times; store them via "custom"
+        # and switch back, so the mode does not change.
+        await self._call("store camera active hours", self.api.update_pc_camera_setting(self.serial, {"cameraAgingType": 2, **times}))
+        await self._update_camera("restore camera all day", cameraAgingType=1)
+
+    async def set_camera_start_time(self, value: time) -> None:
+        await self._set_camera_times(value, self.camera_end_time or self.DEFAULT_CAMERA_END)
+
+    async def set_camera_end_time(self, value: time) -> None:
+        await self._set_camera_times(self.camera_start_time or self.DEFAULT_CAMERA_START, value)
+
+    async def set_recognition_sensitivity(self, level: str) -> None:
+        """level: "lowest", "medium" or "highest"."""
+        await self._call(
+            f"set pet recognition sensitivity to {level}",
+            self.api.update_ai_threshold_level(self.serial, self._RECOGNITION_LEVELS[level][0]),
+            refresh=True,
+        )
+
+    async def set_hardware_button_lock(self, value: bool) -> None:
+        await self._call(f"set child lock to {value}", self.api.set_hardware_button_lock(self.serial, value), refresh=True)
 
     async def set_cleaning_reset(self) -> None:
         """Reset the machine-cleaning countdown (remainingCleaningDays / cleanState)."""

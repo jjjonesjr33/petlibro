@@ -105,6 +105,34 @@ DEVICE_SWITCH_MAP: dict[type[Device], list[PetLibroSwitchEntityDescription]] = {
             set_fn=lambda device, value: device.set_deodorization_timer_off(value),
             name="Manual odor control timed shut-off",
         ),
+        PetLibroSwitchEntityDescription[LumaSmartLitterBox](
+            key="camera_fill_light",
+            translation_key="camera_fill_light",
+            icon="mdi:lightbulb-on-outline",
+            set_fn=lambda device, value: device.set_camera_fill_light(value),
+            name="Fill Light",
+        ),
+        PetLibroSwitchEntityDescription[LumaSmartLitterBox](
+            key="camera_audio_recording",
+            translation_key="camera_audio_recording",
+            icon="mdi:microphone",
+            set_fn=lambda device, value: device.set_camera_audio_recording(value),
+            name="Audio Recording",
+        ),
+        PetLibroSwitchEntityDescription[LumaSmartLitterBox](
+            key="camera_auto_night_vision",
+            translation_key="camera_auto_night_vision",
+            icon="mdi:weather-night",
+            set_fn=lambda device, value: device.set_camera_auto_night_vision(value),
+            name="Automatic Night Vision",
+        ),
+        PetLibroSwitchEntityDescription[LumaSmartLitterBox](
+            key="disable_hardware_button",
+            translation_key="hardware_button_lock",
+            icon="mdi:lock",
+            set_fn=lambda device, value: device.set_hardware_button_lock(value),
+            name="Child Lock",
+        ),
     ],
 }
 
