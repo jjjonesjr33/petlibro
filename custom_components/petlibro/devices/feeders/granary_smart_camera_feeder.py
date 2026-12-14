@@ -476,6 +476,53 @@ class GranarySmartCameraFeeder(Device):  # Inherit directly from Device
             _LOGGER.error(f"Failed to set sound switch for {self.serial}: {err}")
             raise PetLibroAPIError(f"Error setting sound switch: {err}")
 
+    async def _current_settings(self, keys: tuple[str, ...]) -> dict:
+        """Return fresh values for every key of a settings block.
+
+        The server rejects partial blocks, so the whole block is re-sent.
+        Values are read just before writing so a change made in the app in the
+        meantime is not reverted. getAttributeSetting holds the configured
+        values; realInfo fills in the keys it lacks (cloudVideoRecordSwitch).
+        """
+        attributes = await self.api.device_attribute_settings(self.serial) or {}
+        real_info = await self.api.device_real_info(self.serial) or {}
+        return {
+            key: attributes[key] if attributes.get(key) is not None else real_info.get(key)
+            for key in keys
+        }
+
+    async def _update_settings(self, label: str, keys: tuple[str, ...], update_fn, **changes) -> None:
+        _LOGGER.debug("Setting %s to %s for %s", label, changes, self.serial)
+        try:
+            settings = await self._current_settings(keys)
+            settings.update(changes)
+            await update_fn(self.serial, settings)
+        except (aiohttp.ClientError, PetLibroAPIError) as err:
+            _LOGGER.error("Failed to set %s for %s: %s", label, self.serial, err)
+            raise PetLibroAPIError(f"Error setting {label}: {err}") from err
+        await self.refresh()
+
+    async def set_camera_switch(self, value: bool) -> None:
+        """Turn the camera on or off (same as the camera switch in the app)."""
+        await self._update_settings(
+            "camera switch", self.api.CAMERA_SETTING_KEYS,
+            self.api.update_camera_setting, cameraSwitch=value,
+        )
+
+    async def set_motion_detection_switch(self, value: bool) -> None:
+        """Turn motion detection on or off."""
+        await self._update_settings(
+            "motion detection", self.api.DETECTION_SETTING_KEYS,
+            self.api.update_detection_setting, motionDetectionSwitch=value,
+        )
+
+    async def set_sound_detection_switch(self, value: bool) -> None:
+        """Turn sound detection on or off."""
+        await self._update_settings(
+            "sound detection", self.api.DETECTION_SETTING_KEYS,
+            self.api.update_detection_setting, soundDetectionSwitch=value,
+        )
+
     @manual_feed_quantity.setter
     def manual_feed_quantity(self, value: float):
         """Set the manual feed quantity."""

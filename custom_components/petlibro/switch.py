@@ -51,6 +51,28 @@ DEVICE_SWITCH_MAP: dict[type[Device], list[PetLibroSwitchEntityDescription]] = {
     GranarySmartFeeder: [
     ],
     GranarySmartCameraFeeder: [
+        PetLibroSwitchEntityDescription[GranarySmartCameraFeeder](
+            key="camera_switch",
+            translation_key="camera_switch",
+            icon="mdi:cctv",
+            entity_category=None,
+            set_fn=lambda device, value: device.set_camera_switch(value),
+            name="Camera",
+        ),
+        PetLibroSwitchEntityDescription[GranarySmartCameraFeeder](
+            key="motion_detection_switch",
+            translation_key="motion_detection_switch",
+            icon="mdi:motion-sensor",
+            set_fn=lambda device, value: device.set_motion_detection_switch(value),
+            name="Motion Detection",
+        ),
+        PetLibroSwitchEntityDescription[GranarySmartCameraFeeder](
+            key="sound_detection_switch",
+            translation_key="sound_detection_switch",
+            icon="mdi:ear-hearing",
+            set_fn=lambda device, value: device.set_sound_detection_switch(value),
+            name="Sound Detection",
+        ),
     ],
     OneRFIDSmartFeeder: [
     ],
