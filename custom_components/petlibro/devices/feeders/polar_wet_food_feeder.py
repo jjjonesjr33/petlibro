@@ -69,10 +69,12 @@ class PolarWetFoodFeeder(Device):
         return bool(self._data.get("realInfo", {}).get("barnDoorError", False))
 
     @property
-    def electric_quantity(self) -> float:
+    def electric_quantity(self) -> float | int | None:
         """Electric quantity (battery percentage or power state)."""
         quantity = self._data.get("electricQuantity")
-        return quantity if isinstance(quantity, (float, int)) else 0
+        if isinstance(quantity, bool) or not isinstance(quantity, (float, int)):
+            return None
+        return quantity if 0 <= quantity <= 100 else None
 
     @property
     def feeding_plan_state(self) -> bool:
