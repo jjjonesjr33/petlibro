@@ -211,6 +211,15 @@ class GranarySmartCameraFeeder(Device):  # Inherit directly from Device
         return self._data.get("realInfo", {}).get("nightVision", "unknown")
 
     @property
+    def night_vision_setting(self) -> str | None:
+        """Return the night vision setting (AUTOMATIC, OPEN or CLOSE), None if not reported."""
+        for block in ("realInfo", "getAttributeSetting"):
+            value = (self._data.get(block) or {}).get("nightVision")
+            if value is not None:
+                return value
+        return None
+
+    @property
     def enable_video_record(self) -> bool:
         """Return whether video recording is enabled."""
         return self._data.get("realInfo", {}).get("enableVideoRecord", False)
@@ -507,6 +516,15 @@ class GranarySmartCameraFeeder(Device):  # Inherit directly from Device
         await self._update_settings(
             "camera switch", self.api.CAMERA_SETTING_KEYS,
             self.api.update_camera_setting, cameraSwitch=value,
+        )
+
+    async def set_night_vision(self, mode: str) -> None:
+        """Set night vision: AUTOMATIC, OPEN (infrared forced on) or CLOSE (infrared off)."""
+        if mode not in ("AUTOMATIC", "OPEN", "CLOSE"):
+            raise ValueError(f"Invalid night vision mode: {mode}")
+        await self._update_settings(
+            "night vision", self.api.CAMERA_SETTING_KEYS,
+            self.api.update_camera_setting, nightVision=mode,
         )
 
     async def set_motion_detection_switch(self, value: bool) -> None:

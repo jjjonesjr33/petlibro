@@ -609,6 +609,14 @@
             }
         },
         "select": {
+            "night_vision": {
+                "name": "Night Vision",
+                "state": {
+                    "automatic": "Automatic",
+                    "on": "On",
+                    "off": "Off"
+                }
+            },
             "lid_speed": {
                 "name": "Lid Speed"
             },

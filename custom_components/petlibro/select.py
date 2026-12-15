@@ -18,7 +18,7 @@ from homeassistant.components.select import (
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.core import callback
-from homeassistant.const import Platform
+from homeassistant.const import EntityCategory, Platform
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.config_entries import ConfigEntry  # Added ConfigEntry import
 from homeassistant.helpers.restore_state import RestoreEntity
@@ -232,6 +232,51 @@ class PetLibroSelectEntity(PetLibroEntity[_DeviceT], RestoreEntity, SelectEntity
             }
         }
         return mappings.get(key, {}).get(current_selection, "unknown")
+
+
+class PetLibroSettingSelectEntity(PetLibroSelectEntity[_DeviceT]):
+    """Select for a device setting.
+
+    Always shows the value the device reports (a choice made in the app is
+    picked up on the next refresh) and lets a failed write reach the caller.
+    """
+
+    @property
+    def current_option(self) -> str | None:
+        return self.entity_description.current_selection(self.device)
+
+    async def async_select_option(self, option: str) -> None:
+        # PetLibroAPIError is a HomeAssistantError: shown to the user as is
+        await self.entity_description.method(self.device, option)
+        self.async_write_ha_state()
+
+
+# Night vision: select option <-> nightVision API value
+NIGHT_VISION_TO_API = {"automatic": "AUTOMATIC", "on": "OPEN", "off": "CLOSE"}
+NIGHT_VISION_FROM_API = {api: option for option, api in NIGHT_VISION_TO_API.items()}
+
+
+def _night_vision_option(device) -> str | None:
+    """Select option for the device's night vision setting; None (unknown) for anything else."""
+    value = device.night_vision_setting
+    return NIGHT_VISION_FROM_API.get(value) if isinstance(value, str) else None
+
+
+# Settings of the Granary Smart Camera Feeder (PLAF203) only. Granary 2 Vision
+# subclasses it but keeps these settings elsewhere, so they are not in
+# DEVICE_SELECT_MAP (which also matches subclasses).
+CAMERA_FEEDER_SETTING_SELECTS: list[PetLibroSelectEntityDescription[GranarySmartCameraFeeder]] = [
+    PetLibroSelectEntityDescription[GranarySmartCameraFeeder](
+        key="night_vision",
+        translation_key="night_vision",
+        icon="mdi:weather-night",
+        entity_category=EntityCategory.CONFIG,
+        current_selection=_night_vision_option,
+        method=lambda device, option: device.set_night_vision(NIGHT_VISION_TO_API[option]),
+        options=list(NIGHT_VISION_TO_API),
+        name="Night Vision",
+    ),
+]
 
 
 # ---------------------------------------------------------------------------
@@ -517,6 +562,13 @@ async def async_setup_entry(
                 if isinstance(device, device_type)
                 for description in entity_descriptions
             ]
+        )
+
+        entities.extend(
+            PetLibroSettingSelectEntity(device, hub, description)
+            for device in devices.values()
+            if type(device) is GranarySmartCameraFeeder
+            for description in CAMERA_FEEDER_SETTING_SELECTS
         )
 
         # Add feeding plan select entities for dry feeders

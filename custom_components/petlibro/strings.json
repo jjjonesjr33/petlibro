@@ -102,6 +102,16 @@
       "plan_feeding_mode": {
         "name": "Enable Feeding Plan Mode"
       }
+    },
+    "select": {
+      "night_vision": {
+        "name": "Night Vision",
+        "state": {
+          "automatic": "Automatic",
+          "on": "On",
+          "off": "Off"
+        }
+      }
     }
   }
 }
