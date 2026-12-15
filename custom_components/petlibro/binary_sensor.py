@@ -201,7 +201,10 @@ class PetLibroLocalMotionBinarySensorEntity(PetLibroLocalMotionEntity, BinarySen
 
     @property
     def extra_state_attributes(self) -> dict:
-        return {"last_motion": self.detector.last_motion}
+        return {
+            "last_motion": self.detector.last_motion,
+            "last_snapshot": self.detector.latest_snapshot,
+        }
 
 
 LOCAL_MOTION_BINARY_SENSOR = PetLibroBinarySensorEntityDescription[GranarySmartCameraFeeder](

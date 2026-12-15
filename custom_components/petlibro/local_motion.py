@@ -6,6 +6,7 @@ is switched on, LocalMotionDetector fetches one still from the integration's
 camera entity every ``interval`` seconds and compares it with the previous
 one (motion.tier1). On a candidate it fetches a short burst of stills and
 confirms with motion.decide(). All image maths runs in the executor.
+Accepted events are saved as up to 3 JPEG snapshots (see snapshots.py).
 
 Settings are kept per device in a Store (not in the config entry options, so
 changing them does not reload the integration).
@@ -15,7 +16,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 import logging
 import time
 from typing import Any
@@ -27,11 +28,12 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_connect, async_dispatcher_send
+from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from PIL import Image
 
-from . import motion
+from . import motion, snapshots
 from .const import DOMAIN
 from .devices.event import EVENT_UPDATE
 from .devices.feeders.granary_smart_camera_feeder import GranarySmartCameraFeeder
@@ -48,6 +50,7 @@ BURST_GAP = 1.5  # s between burst frames (real offsets are recorded)
 REJECT_COOLDOWN = 20  # s without a new candidate after a rejected one
 QUIET_POLLS_OFF = 3  # polls without a tier-1 change that end a motion
 IDLE_RECHECK = 60  # s between checks while detection cannot run
+SNAPSHOT_CLEANUP_INTERVAL = timedelta(hours=1)
 
 # setting -> (default, min, max); sensitivity is one of motion.SENSITIVITIES
 DEFAULTS: dict[str, Any] = {
@@ -55,10 +58,12 @@ DEFAULTS: dict[str, Any] = {
     "interval": 10,
     "cooldown": 120,
     "sensitivity": "medium",
+    "snapshot_retention": 14,  # days, 0 = keep forever
 }
 LIMITS: dict[str, tuple[int, int]] = {
     "interval": (5, 300),
     "cooldown": (0, 3600),
+    "snapshot_retention": (0, 365),
 }
 
 
@@ -114,13 +119,23 @@ async def async_setup_local_motion(
         return
     store = LocalMotionStore(hass, entry.entry_id)
     await store.async_load()
+    detectors = []
     for device in feeders:
         detector = LocalMotionDetector(hass, entry, device, store)
         device.local_motion = detector
+        detectors.append(detector)
         entry.async_on_unload(detector.async_stop)
         entry.async_create_background_task(
             hass, detector.async_run(), f"petlibro local motion {device.serial}"
         )
+
+    async def _async_hourly_cleanup(_now: datetime) -> None:
+        for detector in detectors:
+            await detector.async_cleanup_snapshots()
+
+    entry.async_on_unload(
+        async_track_time_interval(hass, _async_hourly_cleanup, SNAPSHOT_CLEANUP_INTERVAL)
+    )
 
 
 async def async_remove_local_motion(hass: HomeAssistant, entry_id: str) -> None:
@@ -150,6 +165,11 @@ class LocalMotionDetector:
         self._quiet_polls = 0
         self._available: bool | None = None
         self._wake = asyncio.Event()
+        self.snapshot_dir = snapshot_dir(hass, device.serial)
+        self.snapshot_count = 0
+        self.latest_snapshot: str | None = None
+        self.event_snapshots: list[str] = []
+        self._snapshot_lock = asyncio.Lock()
         self._unsub_device: Callable[[], None] | None = device.on(
             EVENT_UPDATE, self._handle_device_update
         )
@@ -172,6 +192,10 @@ class LocalMotionDetector:
     def sensitivity(self) -> str:
         return self._settings["sensitivity"]
 
+    @property
+    def snapshot_retention(self) -> int:
+        return self._settings["snapshot_retention"]
+
     async def async_set_enabled(self, value: bool) -> None:
         if value and self.device.camera_switched_off:
             raise HomeAssistantError(
@@ -190,6 +214,10 @@ class LocalMotionDetector:
         if value not in motion.SENSITIVITIES:
             raise HomeAssistantError(f"Invalid sensitivity: {value}")
         await self._async_update(sensitivity=value)
+
+    async def async_set_snapshot_retention(self, value: float) -> None:
+        await self._async_update(snapshot_retention=_valid("snapshot_retention", value))
+        await self.async_cleanup_snapshots()
 
     async def _async_update(self, **changes: Any) -> None:
         if "enabled" in changes and changes["enabled"] != self.enabled:
@@ -284,6 +312,7 @@ class LocalMotionDetector:
         """Background task: runs until the config entry is unloaded."""
         prev: Frame | None = None  # last good poll
         next_candidate = 0.0  # monotonic time before which no candidate is evaluated
+        await self.async_cleanup_snapshots()  # also restores the snapshot state from disk
         while True:
             self._wake.clear()
             started = time.monotonic()
@@ -338,9 +367,11 @@ class LocalMotionDetector:
             _LOGGER.debug("%s: change (blob %s) during cooldown", self.label, blob)
             return cur, next_candidate
         _LOGGER.debug("%s: candidate, blob %s, %s ROI cells", self.label, blob, roi_cells)
-        accepted, _details, _frames = await self._async_confirm(prev, cur, params)
+        stamp = dt_util.now().strftime(snapshots.STAMP_FORMAT)
+        accepted, details, frames = await self._async_confirm(prev, cur, params)
         next_candidate = time.monotonic() + (self.cooldown if accepted else REJECT_COOLDOWN)
         if accepted:
+            await self._async_save_snapshots(stamp, frames, details)
             self._set_motion(True)
         return await self._async_fetch(), next_candidate  # fresh reference after the burst
 
@@ -389,6 +420,71 @@ class LocalMotionDetector:
             )
             await asyncio.sleep(SMEAR_RETRY_DELAY)
         return None
+
+    # ------------------------------------------------------------ snapshots
+    @property
+    def latest_snapshot_time(self) -> datetime | None:
+        if self.latest_snapshot is None:
+            return None
+        return snapshots.snapshot_time(self.latest_snapshot, dt_util.get_default_time_zone())
+
+    async def _async_save_snapshots(self, stamp: str, frames: list[Frame], details: dict[str, Any]) -> None:
+        """Save the trigger and the 2 burst frames that differ most from the frame before."""
+        jpegs = [frames[i].jpeg for i in snapshots.pick_frames(details["change"]) if i < len(frames)]
+        async with self._snapshot_lock:
+            try:
+                names = await self.hass.async_add_executor_job(
+                    snapshots.save_event, self.snapshot_dir, stamp, jpegs
+                )
+            except OSError as err:
+                _LOGGER.warning("Cannot save motion snapshots of %s: %s", self.label, err)
+                return
+            await self._async_scan_snapshots()
+        _LOGGER.debug("%s: saved snapshots %s", self.label, names)
+
+    async def async_cleanup_snapshots(self) -> None:
+        """Apply the retention and size cap, then refresh the snapshot state."""
+        async with self._snapshot_lock:
+            try:
+                deleted = await self.hass.async_add_executor_job(
+                    snapshots.cleanup, self.snapshot_dir, self.snapshot_retention, dt_util.now()
+                )
+            except OSError as err:
+                _LOGGER.warning("Cannot clean up motion snapshots of %s: %s", self.label, err)
+            else:
+                if deleted:
+                    _LOGGER.debug("%s: deleted %s old snapshots", self.label, deleted)
+            await self._async_scan_snapshots()
+
+    async def _async_scan_snapshots(self) -> None:
+        """Refresh count, latest snapshot and latest event from disk."""
+        try:
+            names = [name for name, _ in await self.hass.async_add_executor_job(
+                snapshots.list_snapshots, self.snapshot_dir
+            )]
+        except OSError as err:
+            _LOGGER.debug("%s: cannot list snapshots: %s", self.label, err)
+            return
+        latest = names[-1] if names else None
+        event = [name for name in names if latest and name[:15] == latest[:15]]
+        if (len(names), latest, event) != (self.snapshot_count, self.latest_snapshot, self.event_snapshots):
+            self.snapshot_count, self.latest_snapshot, self.event_snapshots = len(names), latest, event
+            self._notify()
+
+
+def snapshot_dir(hass: HomeAssistant, serial: str) -> str:
+    """Directory holding the motion snapshots of a feeder."""
+    return hass.config.path("media", DOMAIN, serial)
+
+
+def known_feeders(hass: HomeAssistant) -> dict[str, GranarySmartCameraFeeder]:
+    """Camera feeders with local motion detection, by serial, of all config entries."""
+    return {
+        serial: device
+        for hub in hass.data.get(DOMAIN, {}).values()
+        for serial, device in getattr(hub, "devices", {}).items()
+        if getattr(device, "local_motion", None) is not None
+    }
 
 
 @dataclass(frozen=True, slots=True)

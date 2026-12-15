@@ -255,6 +255,20 @@ LOCAL_MOTION_NUMBERS = [
         method=lambda device, value: device.local_motion.async_set_cooldown(value),
         name="Local Motion Cooldown",
     ),
+    PetLibroNumberEntityDescription[GranarySmartCameraFeeder](
+        key="local_motion_snapshot_retention",
+        translation_key="local_motion_snapshot_retention",
+        icon="mdi:image-multiple-outline",
+        entity_category=EntityCategory.CONFIG,
+        native_unit_of_measurement=UnitOfTime.DAYS,
+        mode=NumberMode.BOX,
+        native_min_value=LOCAL_MOTION_LIMITS["snapshot_retention"][0],
+        native_max_value=LOCAL_MOTION_LIMITS["snapshot_retention"][1],
+        native_step=1,
+        value_fn=lambda device: device.local_motion.snapshot_retention,
+        method=lambda device, value: device.local_motion.async_set_snapshot_retention(value),
+        name="Local Motion Snapshot Retention",
+    ),
 ]
 
 

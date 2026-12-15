@@ -66,6 +66,10 @@ Entities (off by default; the camera entity must exist, i.e. camera streaming en
 
 Settings are stored by Home Assistant and survive restarts.
 
+**Snapshots.** For every confirmed motion up to three JPEG stills are saved (the first change and the two burst stills that differ most from the picture before) to `<config>/media/petlibro/<serial>/` as `YYYYmmdd-HHMMSS-N.jpg` (local time).
+* **Last Motion Snapshot** (image): the newest snapshot. Attributes `snapshots` (number of stored files) and `event_snapshots` (file names of the latest event). The **Local Motion** binary sensor has the attribute `last_snapshot` (file name).
+* **Local Motion Snapshot Retention** (number, 0-365 days, default 14, 0 = keep forever): older snapshots are deleted. Independently, the oldest snapshots are deleted when a feeder's snapshots exceed 500 MB. Clean-up runs at start-up and hourly, and only ever deletes snapshot files directly in the feeder's folder.
+
 # Have questions, or need support?
 > [!TIP]
 >* Most answers can be found in our [Wiki](https://github.com/jjjonesjr33/petlibro/wiki)

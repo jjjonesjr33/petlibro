@@ -3,15 +3,18 @@ from __future__ import annotations
 from dataclasses import dataclass
 from collections.abc import Callable
 import logging
+import os
 from .const import DOMAIN
 from homeassistant.components.image import ImageEntity, ImageEntityDescription
 
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.config_entries import ConfigEntry
 from .hub import PetLibroHub
 
 from .devices import Device
+from .devices.feeders.granary_smart_camera_feeder import GranarySmartCameraFeeder
+from .local_motion import PetLibroLocalMotionEntity
 from .pets.entity import PL_PetImageEntity
 from .entity import PetLibroEntity, _DeviceT, PetLibroEntityDescription
 
@@ -34,6 +37,53 @@ class PetLibroImageEntity(PetLibroEntity[_DeviceT], ImageEntity):
 
             
 DEVICE_IMAGE_MAP: dict[type[Device], list[PetLibroImageEntityDescription]] = {}
+
+
+class PetLibroLocalMotionImageEntity(PetLibroLocalMotionEntity, ImageEntity):
+    """The newest local motion snapshot of a camera feeder."""
+
+    _attr_content_type = "image/jpeg"
+
+    def __init__(self, device, hub, description) -> None:
+        super().__init__(device, hub, description)
+        ImageEntity.__init__(self, hub.hass)
+        self._shown: str | None = None
+
+    @property
+    def image_last_updated(self):
+        return self.detector.latest_snapshot_time
+
+    @property
+    def extra_state_attributes(self) -> dict:
+        return {
+            "snapshots": self.detector.snapshot_count,
+            "event_snapshots": list(self.detector.event_snapshots),
+        }
+
+    def image(self) -> bytes | None:
+        """Executor job: bytes of the newest snapshot."""
+        if (name := self.detector.latest_snapshot) is None:
+            return None
+        try:
+            with open(os.path.join(self.detector.snapshot_dir, name), "rb") as file:
+                return file.read()
+        except OSError:
+            return None
+
+    @callback
+    def async_write_ha_state(self) -> None:
+        if self.detector.latest_snapshot != self._shown:
+            self._shown = self.detector.latest_snapshot
+            self.async_update_token()  # new URL, so browsers do not show a cached image
+        super().async_write_ha_state()
+
+
+LOCAL_MOTION_IMAGE = PetLibroImageEntityDescription[GranarySmartCameraFeeder](
+    key="last_motion_snapshot",
+    translation_key="last_motion_snapshot",
+    icon="mdi:camera-image",
+    name="Last Motion Snapshot",
+)
 
 
 async def async_setup_entry(
@@ -60,10 +110,14 @@ async def async_setup_entry(
     if not (pets := hub.pets):
         _LOGGER.debug("No pets found in hub during image setup.")
 
-    if not (pets): # or devices
-        return
+    entities = [
+        PetLibroLocalMotionImageEntity(device, hub, LOCAL_MOTION_IMAGE)
+        for device in hub.devices.values()
+        if getattr(device, "local_motion", None) is not None
+    ]
 
-    entities = []
+    if not (pets or entities): # or devices
+        return
 
     # ↓ Uncomment if device entities are added ↓
     """

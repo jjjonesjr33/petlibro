@@ -117,6 +117,14 @@
       },
       "local_motion_cooldown": {
         "name": "Local Motion Cooldown"
+      },
+      "local_motion_snapshot_retention": {
+        "name": "Local Motion Snapshot Retention"
+      }
+    },
+    "image": {
+      "last_motion_snapshot": {
+        "name": "Last Motion Snapshot"
       }
     },
     "select": {
