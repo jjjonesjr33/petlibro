@@ -77,7 +77,10 @@ class PetLibroMediaSource(MediaSource):
         if filename is not None:
             raise BrowseError("A snapshot cannot be browsed")
         if serial is None:
-            return self._root()
+            feeders = known_feeders(self.hass)
+            if len(feeders) != 1:
+                return self._root()
+            serial = next(iter(feeders))  # a single feeder: skip the device level
         names = [
             name for name, _ in await self.hass.async_add_executor_job(
                 list_snapshots, snapshot_dir(self.hass, serial)

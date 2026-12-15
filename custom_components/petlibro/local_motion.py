@@ -59,6 +59,8 @@ SNAPSHOT_URL = "/api/petlibro/snapshots/{serial}/{filename}"
 _VIEW_REGISTERED = f"{DOMAIN}_snapshot_view"
 
 # setting -> (default, min, max); sensitivity is one of motion.SENSITIVITIES
+RECENT_EVENTS = 6  # events exposed as "Recent Motion Event N" image entities
+
 DEFAULTS: dict[str, Any] = {
     "enabled": False,
     "interval": 10,
@@ -178,6 +180,7 @@ class LocalMotionDetector:
         self.snapshot_count = 0
         self.latest_snapshot: str | None = None
         self.event_snapshots: list[str] = []
+        self.recent_events: list[list[str]] = []  # newest first, at most RECENT_EVENTS
         self._snapshot_lock = asyncio.Lock()
         self._unsub_device: Callable[[], None] | None = device.on(
             EVENT_UPDATE, self._handle_device_update
@@ -475,9 +478,14 @@ class LocalMotionDetector:
             _LOGGER.debug("%s: cannot list snapshots: %s", self.label, err)
             return
         latest = names[-1] if names else None
-        event = [name for name in names if latest and name[:15] == latest[:15]]
-        if (len(names), latest, event) != (self.snapshot_count, self.latest_snapshot, self.event_snapshots):
+        events: dict[str, list[str]] = {}
+        for name in names:
+            events.setdefault(name[:15], []).append(name)
+        recent = [events[stamp] for stamp in sorted(events, reverse=True)[:RECENT_EVENTS]]
+        event = recent[0] if recent else []
+        if (len(names), latest, recent) != (self.snapshot_count, self.latest_snapshot, self.recent_events):
             self.snapshot_count, self.latest_snapshot, self.event_snapshots = len(names), latest, event
+            self.recent_events = recent
             self._notify()
 
 
