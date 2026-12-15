@@ -26,6 +26,7 @@ from .devices.fountains.dockstream_smart_rfid_fountain import DockstreamSmartRFI
 from .devices.fountains.dockstream_2_smart_cordless_fountain import Dockstream2SmartCordlessFountain
 from .devices.fountains.dockstream_2_smart_fountain import Dockstream2SmartFountain
 from .devices.litterboxes.luma_smart_litter_box import LumaSmartLitterBox
+from .local_motion import PetLibroLocalMotionEntity
 from .pets.entity import PL_PetSwitchEntity
 
 
@@ -117,6 +118,30 @@ class PetLibroSwitchEntity(PetLibroEntity[_DeviceT], SwitchEntity):
         """Turn the switch off."""
         await self.entity_description.set_fn(self.device, False)
 
+class PetLibroLocalMotionSwitchEntity(PetLibroLocalMotionEntity, SwitchEntity):
+    """Turns local motion detection of a camera feeder on or off."""
+
+    entity_description: PetLibroSwitchEntityDescription[GranarySmartCameraFeeder]
+
+    @property
+    def is_on(self) -> bool:
+        return self.detector.enabled
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        await self.entity_description.set_fn(self.device, True)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        await self.entity_description.set_fn(self.device, False)
+
+
+LOCAL_MOTION_SWITCH = PetLibroSwitchEntityDescription[GranarySmartCameraFeeder](
+    key="local_motion_detection",
+    translation_key="local_motion_detection",
+    icon="mdi:motion-sensor",
+    set_fn=lambda device, value: device.local_motion.async_set_enabled(value),
+    name="Local Motion Detection",
+)
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -159,6 +184,11 @@ async def async_setup_entry(
                 if isinstance(device, device_type)
                 for description in entity_descriptions
             ]
+        )
+        entities.extend(
+            PetLibroLocalMotionSwitchEntity(device, hub, LOCAL_MOTION_SWITCH)
+            for device in devices.values()
+            if getattr(device, "local_motion", None) is not None
         )
 
     if not entities:

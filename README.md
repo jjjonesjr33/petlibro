@@ -54,6 +54,24 @@ If you enjoy this integration and want to support its development, please consid
 
 * If you have a device that you would like added please issue a [request](https://github.com/jjjonesjr33/petlibro/issues/new/choose).
 
+### Local motion detection (Granary Smart Camera Feeder, PLAF203)
+The feeder's own motion detection runs in the PETLIBRO cloud and often reports nothing. Local motion detection works on the camera stream the integration already provides: while it is on, Home Assistant takes one still from the feeder's camera entity every few seconds and compares it with the previous one. A change in the lower part of the picture (around the bowl) is confirmed with three more stills taken about 1.5 s apart: the scene must have changed in structure and still be changing a few seconds later. A brightness change, a dropped kibble or an emptied bowl therefore does not count; a pet moving at the bowl does. Everything runs locally (Pillow, no extra packages), costing a few milliseconds of CPU per still.
+
+Entities (off by default; the camera entity must exist, i.e. camera streaming enabled in the integration options):
+* **Local Motion Detection** (switch): turns the detection on or off. It is switched off automatically when the camera is switched off, and cannot be turned on while the camera is off. No stills are taken while the camera is off or outside its schedule.
+* **Local Motion** (binary sensor, motion): on when motion is confirmed, off after three stills without change. Attribute `last_motion`.
+* **Local Motion Poll Interval** (number, 5-300 s, default 10): time between stills.
+* **Local Motion Cooldown** (number, 0-3600 s, default 120): after a confirmed motion, no new motion is evaluated for this long (the sensor stays on while the scene keeps changing).
+* **Local Motion Sensitivity** (select: low / medium / high, default medium): how large a change must be.
+
+Settings are stored by Home Assistant and survive restarts.
+
+**Snapshots.** For every confirmed motion up to three JPEG stills are saved (the first change and the two burst stills that differ most from the picture before) to `<config>/media/petlibro/<serial>/` as `YYYYmmdd-HHMMSS-N.jpg` (local time).
+* **Last Motion Snapshot** (image): the newest snapshot. Attributes `snapshots` (number of stored files) and `event_snapshots` (file names of the latest event). The **Local Motion** binary sensor has the attribute `last_snapshot` (file name).
+* **Recent Motion Event 1–6** (image, disabled by default): the first snapshot of each of the six most recent events, newest first. Enable them to build a gallery on a dashboard.
+* **Local Motion Snapshot Retention** (number, 0-365 days, default 14, 0 = keep forever): older snapshots are deleted. Independently, the oldest snapshots are deleted when a feeder's snapshots exceed 500 MB. Clean-up runs at start-up and hourly, and only ever deletes snapshot files directly in the feeder's folder.
+* Media browser: **PETLIBRO** → feeder → day → snapshots (newest first). The files are served only to logged-in users (`/api/petlibro/snapshots/<serial>/<file>`).
+
 # Have questions, or need support?
 > [!TIP]
 >* Most answers can be found in our [Wiki](https://github.com/jjjonesjr33/petlibro/wiki)

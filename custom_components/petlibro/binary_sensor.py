@@ -44,6 +44,7 @@ from .entity import (
     _DeviceT,
     disable_unsupported_entity_entries,
 )
+from .local_motion import PetLibroLocalMotionEntity
 
 
 @dataclass(frozen=True)
@@ -189,6 +190,29 @@ class PetLibroBinarySensorEntity(PetLibroEntity[_DeviceT], BinarySensorEntity):
                     return {"feed_conv_factor": conv, "schedule": []}
                 return {"feed_conv_factor": conv, "schedule": schedule}
         return {}
+
+
+class PetLibroLocalMotionBinarySensorEntity(PetLibroLocalMotionEntity, BinarySensorEntity):
+    """Motion found by local motion detection on the camera stills."""
+
+    @property
+    def is_on(self) -> bool:
+        return self.detector.motion
+
+    @property
+    def extra_state_attributes(self) -> dict:
+        return {
+            "last_motion": self.detector.last_motion,
+            "last_snapshot": self.detector.latest_snapshot,
+        }
+
+
+LOCAL_MOTION_BINARY_SENSOR = PetLibroBinarySensorEntityDescription[GranarySmartCameraFeeder](
+    key="local_motion",
+    translation_key="local_motion",
+    device_class=BinarySensorDeviceClass.MOTION,
+    name="Local Motion",
+)
 
 
 DEVICE_BINARY_SENSOR_MAP: dict[type[Device], list[PetLibroBinarySensorEntityDescription]] = {
@@ -930,6 +954,11 @@ async def async_setup_entry(
         for description in entity_descriptions
     ]
     disable_unsupported_entity_entries(hass, Platform.BINARY_SENSOR, entities)
+    entities.extend(
+        PetLibroLocalMotionBinarySensorEntity(device, hub, LOCAL_MOTION_BINARY_SENSOR)
+        for device in devices.values()
+        if getattr(device, "local_motion", None) is not None
+    )
 
     if not entities:
         _LOGGER.warning("No binary sensors added, entities list is empty!")

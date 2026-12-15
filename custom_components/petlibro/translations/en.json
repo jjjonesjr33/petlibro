@@ -368,6 +368,9 @@
         "image": {
             "avatar": {
                 "name": "Avatar"
+            },
+            "last_motion_snapshot": {
+                "name": "Last Motion Snapshot"
             }
         },
         "date": {
@@ -390,6 +393,9 @@
             },
             "sterilization": {
                 "name": "Neutered/Spayed"
+            },
+            "local_motion_detection": {
+                "name": "Local Motion Detection"
             }
         },
         "button": {
@@ -547,6 +553,9 @@
             },
             "auto_stop_feed_enabled": {
                 "name": "Auto Stop Feed"
+            },
+            "local_motion": {
+                "name": "Local Motion"
             }
         },
         "number": {
@@ -597,6 +606,15 @@
             },
             "walking_goal": {
                 "name": "Walking Goal"
+            },
+            "local_motion_interval": {
+                "name": "Local Motion Poll Interval"
+            },
+            "local_motion_cooldown": {
+                "name": "Local Motion Cooldown"
+            },
+            "local_motion_snapshot_retention": {
+                "name": "Local Motion Snapshot Retention"
             }
         },
         "select": {
@@ -633,6 +651,14 @@
                     "none":"None",
                     "male": "Male",
                     "female": "Female"
+                }
+            },
+            "local_motion_sensitivity": {
+                "name": "Local Motion Sensitivity",
+                "state": {
+                    "low": "Low",
+                    "medium": "Medium",
+                    "high": "High"
                 }
             }
         },

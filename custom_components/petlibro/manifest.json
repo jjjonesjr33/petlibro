@@ -1,11 +1,13 @@
 {
   "domain": "petlibro",
   "name": "PETLIBRO",
+  "after_dependencies": ["media_source"],
   "categories": ["pets"],
   "codeowners": [
     "@jjjonesjr33"
   ],
   "config_flow": true,
+  "dependencies": ["http"],
   "documentation": "https://github.com/jjjonesjr33/petlibro",
   "integration_type": "hub",
   "iot_class": "cloud_polling",

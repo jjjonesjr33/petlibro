@@ -11,7 +11,7 @@ from homeassistant.components.number import (
 )
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.restore_state import RestoreEntity
-from homeassistant.const import UnitOfVolume, Platform
+from homeassistant.const import EntityCategory, UnitOfTime, UnitOfVolume, Platform
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.config_entries import ConfigEntry  # Added ConfigEntry import
 from homeassistant.util.unit_conversion import VolumeConverter
@@ -31,6 +31,7 @@ from .devices.fountains.dockstream_2_smart_cordless_fountain import Dockstream2S
 from .devices.fountains.dockstream_2_smart_fountain import Dockstream2SmartFountain
 from .devices.litterboxes.luma_smart_litter_box import LumaSmartLitterBox
 from .entity import PetLibroEntity, _DeviceT, PetLibroEntityDescription
+from .local_motion import LIMITS as LOCAL_MOTION_LIMITS, PetLibroLocalMotionEntity
 from .pets.entity import PL_PetNumberEntity
 
 
@@ -210,6 +211,65 @@ class PetLibroNumberEntity(PetLibroEntity[_DeviceT], RestoreEntity, NumberEntity
 
         if self.enabled:
             super()._handle_coordinator_update()
+
+
+class PetLibroLocalMotionNumberEntity(PetLibroLocalMotionEntity, NumberEntity):
+    """A local motion detection setting of a camera feeder."""
+
+    entity_description: PetLibroNumberEntityDescription[GranarySmartCameraFeeder]
+
+    @property
+    def native_value(self) -> float:
+        return self.entity_description.value_fn(self.device)
+
+    async def async_set_native_value(self, value: float) -> None:
+        await self.entity_description.method(self.device, value)
+
+
+LOCAL_MOTION_NUMBERS = [
+    PetLibroNumberEntityDescription[GranarySmartCameraFeeder](
+        key="local_motion_interval",
+        translation_key="local_motion_interval",
+        icon="mdi:timer-outline",
+        entity_category=EntityCategory.CONFIG,
+        native_unit_of_measurement=UnitOfTime.SECONDS,
+        mode=NumberMode.BOX,
+        native_min_value=LOCAL_MOTION_LIMITS["interval"][0],
+        native_max_value=LOCAL_MOTION_LIMITS["interval"][1],
+        native_step=1,
+        value_fn=lambda device: device.local_motion.interval,
+        method=lambda device, value: device.local_motion.async_set_interval(value),
+        name="Local Motion Poll Interval",
+    ),
+    PetLibroNumberEntityDescription[GranarySmartCameraFeeder](
+        key="local_motion_cooldown",
+        translation_key="local_motion_cooldown",
+        icon="mdi:timer-sand",
+        entity_category=EntityCategory.CONFIG,
+        native_unit_of_measurement=UnitOfTime.SECONDS,
+        mode=NumberMode.BOX,
+        native_min_value=LOCAL_MOTION_LIMITS["cooldown"][0],
+        native_max_value=LOCAL_MOTION_LIMITS["cooldown"][1],
+        native_step=1,
+        value_fn=lambda device: device.local_motion.cooldown,
+        method=lambda device, value: device.local_motion.async_set_cooldown(value),
+        name="Local Motion Cooldown",
+    ),
+    PetLibroNumberEntityDescription[GranarySmartCameraFeeder](
+        key="local_motion_snapshot_retention",
+        translation_key="local_motion_snapshot_retention",
+        icon="mdi:image-multiple-outline",
+        entity_category=EntityCategory.CONFIG,
+        native_unit_of_measurement=UnitOfTime.DAYS,
+        mode=NumberMode.BOX,
+        native_min_value=LOCAL_MOTION_LIMITS["snapshot_retention"][0],
+        native_max_value=LOCAL_MOTION_LIMITS["snapshot_retention"][1],
+        native_step=1,
+        value_fn=lambda device: device.local_motion.snapshot_retention,
+        method=lambda device, value: device.local_motion.async_set_snapshot_retention(value),
+        name="Local Motion Snapshot Retention",
+    ),
+]
 
 
 DEVICE_NUMBER_MAP: dict[type[Device], list[PetLibroNumberEntityDescription]] = {
@@ -612,6 +672,12 @@ async def async_setup_entry(
                 if isinstance(device, device_type)
                 for description in entity_descriptions
             ]
+        )
+        entities.extend(
+            PetLibroLocalMotionNumberEntity(device, hub, description)
+            for device in devices.values()
+            if getattr(device, "local_motion", None) is not None
+            for description in LOCAL_MOTION_NUMBERS
         )
 
     if not entities:
