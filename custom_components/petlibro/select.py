@@ -18,7 +18,7 @@ from homeassistant.components.select import (
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.core import callback
-from homeassistant.const import Platform
+from homeassistant.const import EntityCategory, Platform
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.config_entries import ConfigEntry  # Added ConfigEntry import
 from homeassistant.helpers.restore_state import RestoreEntity
@@ -39,6 +39,8 @@ from .devices.fountains.dockstream_2_smart_cordless_fountain import Dockstream2S
 from .devices.fountains.dockstream_2_smart_fountain import Dockstream2SmartFountain
 from .devices.litterboxes.luma_smart_litter_box import LumaSmartLitterBox
 from .entity import PetLibroEntity, _DeviceT, PetLibroEntityDescription
+from .local_motion import PetLibroLocalMotionEntity
+from .motion import SENSITIVITIES as LOCAL_MOTION_SENSITIVITIES
 from .pets.entity import PL_PetSelectEntity
 
 
@@ -304,6 +306,31 @@ class FeedingTodaySelectEntity(FeedingPlanSelectEntity[_DeviceT]):
         return opts or ["No plans today"]
 
 
+class PetLibroLocalMotionSelectEntity(PetLibroLocalMotionEntity, SelectEntity):
+    """A local motion detection setting of a camera feeder."""
+
+    entity_description: PetLibroSelectEntityDescription[GranarySmartCameraFeeder]
+
+    @property
+    def current_option(self) -> str | None:
+        return self.entity_description.current_selection(self.device)
+
+    async def async_select_option(self, option: str) -> None:
+        await self.entity_description.method(self.device, option)
+
+
+LOCAL_MOTION_SENSITIVITY_SELECT = PetLibroSelectEntityDescription[GranarySmartCameraFeeder](
+    key="local_motion_sensitivity",
+    translation_key="local_motion_sensitivity",
+    icon="mdi:tune-variant",
+    entity_category=EntityCategory.CONFIG,
+    current_selection=lambda device: device.local_motion.sensitivity,
+    method=lambda device, option: device.local_motion.async_set_sensitivity(option),
+    options=list(LOCAL_MOTION_SENSITIVITIES),
+    name="Local Motion Sensitivity",
+)
+
+
 DEVICE_SELECT_MAP: dict[type[Device], list[PetLibroSelectEntityDescription]] = {
     Feeder: [
     ],
@@ -517,6 +544,12 @@ async def async_setup_entry(
                 if isinstance(device, device_type)
                 for description in entity_descriptions
             ]
+        )
+
+        entities.extend(
+            PetLibroLocalMotionSelectEntity(device, hub, LOCAL_MOTION_SENSITIVITY_SELECT)
+            for device in devices.values()
+            if getattr(device, "local_motion", None) is not None
         )
 
         # Add feeding plan select entities for dry feeders

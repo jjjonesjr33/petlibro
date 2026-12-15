@@ -93,6 +93,9 @@
       },
       "auto_stop_feed_enabled": {
         "name": "Auto Stop Feed"
+      },
+      "local_motion": {
+        "name": "Local Motion"
       }
     },
     "button": {
@@ -101,6 +104,29 @@
       },
       "plan_feeding_mode": {
         "name": "Enable Feeding Plan Mode"
+      }
+    },
+    "switch": {
+      "local_motion_detection": {
+        "name": "Local Motion Detection"
+      }
+    },
+    "number": {
+      "local_motion_interval": {
+        "name": "Local Motion Poll Interval"
+      },
+      "local_motion_cooldown": {
+        "name": "Local Motion Cooldown"
+      }
+    },
+    "select": {
+      "local_motion_sensitivity": {
+        "name": "Local Motion Sensitivity",
+        "state": {
+          "low": "Low",
+          "medium": "Medium",
+          "high": "High"
+        }
       }
     }
   }
