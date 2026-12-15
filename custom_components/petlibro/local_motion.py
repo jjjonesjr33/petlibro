@@ -18,10 +18,14 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 import logging
+import os
 import time
 from typing import Any
 
+from aiohttp import web
+
 from homeassistant.components.camera import async_get_image
+from homeassistant.components.http import KEY_HASS, HomeAssistantView
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import ATTR_RESTORED
 from homeassistant.core import HomeAssistant, callback
@@ -51,6 +55,8 @@ REJECT_COOLDOWN = 20  # s without a new candidate after a rejected one
 QUIET_POLLS_OFF = 3  # polls without a tier-1 change that end a motion
 IDLE_RECHECK = 60  # s between checks while detection cannot run
 SNAPSHOT_CLEANUP_INTERVAL = timedelta(hours=1)
+SNAPSHOT_URL = "/api/petlibro/snapshots/{serial}/{filename}"
+_VIEW_REGISTERED = f"{DOMAIN}_snapshot_view"
 
 # setting -> (default, min, max); sensitivity is one of motion.SENSITIVITIES
 DEFAULTS: dict[str, Any] = {
@@ -136,6 +142,9 @@ async def async_setup_local_motion(
     entry.async_on_unload(
         async_track_time_interval(hass, _async_hourly_cleanup, SNAPSHOT_CLEANUP_INTERVAL)
     )
+    if not hass.data.get(_VIEW_REGISTERED):  # once per run; config entries may be reloaded
+        hass.http.register_view(PetLibroSnapshotView())
+        hass.data[_VIEW_REGISTERED] = True
 
 
 async def async_remove_local_motion(hass: HomeAssistant, entry_id: str) -> None:
@@ -475,6 +484,32 @@ class LocalMotionDetector:
 def snapshot_dir(hass: HomeAssistant, serial: str) -> str:
     """Directory holding the motion snapshots of a feeder."""
     return hass.config.path("media", DOMAIN, serial)
+
+
+def snapshot_url(serial: str, filename: str) -> str:
+    return SNAPSHOT_URL.format(serial=serial, filename=filename)
+
+
+def is_snapshot_file(path: str) -> bool:
+    """Blocking: path is a regular file, not a symlink."""
+    return os.path.isfile(path) and not os.path.islink(path)
+
+
+class PetLibroSnapshotView(HomeAssistantView):
+    """Serves local motion snapshots to authenticated users."""
+
+    url = SNAPSHOT_URL
+    name = "api:petlibro:snapshots"
+    requires_auth = True
+
+    async def get(self, request: web.Request, serial: str, filename: str) -> web.StreamResponse:
+        hass = request.app[KEY_HASS]
+        if not snapshots.SNAPSHOT_RE.fullmatch(filename) or serial not in known_feeders(hass):
+            raise web.HTTPNotFound
+        path = os.path.join(snapshot_dir(hass, serial), filename)
+        if not await hass.async_add_executor_job(is_snapshot_file, path):
+            raise web.HTTPNotFound
+        return web.FileResponse(path, headers={"Content-Type": "image/jpeg"})
 
 
 def known_feeders(hass: HomeAssistant) -> dict[str, GranarySmartCameraFeeder]:
