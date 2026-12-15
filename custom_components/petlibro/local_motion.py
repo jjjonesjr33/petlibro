@@ -416,5 +416,10 @@ class PetLibroLocalMotionEntity(PetLibroEntity[GranarySmartCameraFeeder]):
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
         self.async_on_remove(
-            async_dispatcher_connect(self.hass, self.detector.signal, self.async_write_ha_state)
+            async_dispatcher_connect(self.hass, self.detector.signal, self._handle_detector_update)
         )
+
+    @callback
+    def _handle_detector_update(self) -> None:
+        """The detector's state or settings changed."""
+        self.async_write_ha_state()
