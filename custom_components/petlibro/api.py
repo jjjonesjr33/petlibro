@@ -593,6 +593,41 @@ class PetLibroAPI:
             "mode": mode
         })
 
+    # The camera feeder's camera and detection settings are written as whole
+    # blocks: the server answers 1002 "Invalid request" when a field of the
+    # block is missing, so callers send the current values of every field with
+    # only the changed ones replaced (see GranarySmartCameraFeeder).
+    CAMERA_SETTING_KEYS = (
+        "cameraSwitch", "cameraAgingType", "cameraStartTime", "cameraEndTime",
+        "resolution", "nightVision",
+        "videoRecordSwitch", "videoRecordMode", "videoRecordAgingType",
+        "videoRecordStartTime", "videoRecordEndTime",
+        "feedingVideoSwitch", "enableVideoStartFeedingPlan", "enableVideoAfterManualFeeding",
+        "videoWatermarkSwitch", "cloudVideoRecordSwitch",
+    )
+    DETECTION_SETTING_KEYS = (
+        "motionDetectionSwitch", "motionDetectionAgingType",
+        "motionDetectionStartTime", "motionDetectionEndTime",
+        "motionDetectionSensitivity", "motionDetectionRange",
+        "soundDetectionSwitch", "soundDetectionAgingType",
+        "soundDetectionStartTime", "soundDetectionEndTime",
+        "soundDetectionSensitivity",
+    )
+
+    async def update_camera_setting(self, serial: str, settings: Dict[str, Any]) -> JSON:
+        """Write the camera/video settings block (updateCameraSetting)."""
+        _LOGGER.debug("Updating camera setting: serial=%s, settings=%s", serial, settings)
+        return await self.session.post(
+            "/device/setting/updateCameraSetting", json={"deviceSn": serial, **settings}
+        )
+
+    async def update_detection_setting(self, serial: str, settings: Dict[str, Any]) -> JSON:
+        """Write the motion/sound detection settings block (updateDetectionSetting)."""
+        _LOGGER.debug("Updating detection setting: serial=%s, settings=%s", serial, settings)
+        return await self.session.post(
+            "/device/setting/updateDetectionSetting", json={"deviceSn": serial, **settings}
+        )
+
     async def device_tutk_info(self, serial: str) -> Dict[str, Any]:
         """Get Kalay/TUTK P2P camera credentials (UID, auth token, app URL) for a camera-equipped device.
 

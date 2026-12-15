@@ -376,6 +376,15 @@
             }
         },
         "switch": {
+            "camera_switch": {
+                "name": "Camera"
+            },
+            "motion_detection_switch": {
+                "name": "Motion Detection"
+            },
+            "sound_detection_switch": {
+                "name": "Sound Detection"
+            },
             "child_lock_switch": {
                 "name": "Buttons Lock"
             },
@@ -600,6 +609,14 @@
             }
         },
         "select": {
+            "night_vision": {
+                "name": "Night Vision",
+                "state": {
+                    "automatic": "Automatic",
+                    "on": "On",
+                    "off": "Off"
+                }
+            },
             "lid_speed": {
                 "name": "Lid Speed"
             },

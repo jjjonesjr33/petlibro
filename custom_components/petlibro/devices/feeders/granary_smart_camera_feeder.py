@@ -211,6 +211,15 @@ class GranarySmartCameraFeeder(Device):  # Inherit directly from Device
         return self._data.get("realInfo", {}).get("nightVision", "unknown")
 
     @property
+    def night_vision_setting(self) -> str | None:
+        """Return the night vision setting (AUTOMATIC, OPEN or CLOSE), None if not reported."""
+        for block in ("realInfo", "getAttributeSetting"):
+            value = (self._data.get(block) or {}).get("nightVision")
+            if value is not None:
+                return value
+        return None
+
+    @property
     def enable_video_record(self) -> bool:
         """Return whether video recording is enabled."""
         return self._data.get("realInfo", {}).get("enableVideoRecord", False)
@@ -225,15 +234,19 @@ class GranarySmartCameraFeeder(Device):  # Inherit directly from Device
         """Return the current video recording mode."""
         return self._data.get("realInfo", {}).get("videoRecordMode", "unknown")
 
+    def _has_event(self, event_key: str) -> bool:
+        # PetLibroSession.request already unwraps the response's "data" member
+        data = self._data.get("getDeviceEvents")
+        events = (data.get("eventInfos") if isinstance(data, dict) else None) or []
+        return any(isinstance(event, dict) and event.get("eventKey") == event_key for event in events)
+
     @property
     def motion_detected(self) -> bool:
-        events = self._data.get("getDeviceEvents", {}).get("data", {}).get("eventInfos", [])
-        return any(event.get("eventKey") == "MOTION_DETECTED" for event in events)
+        return self._has_event("MOTION_DETECTED")
 
     @property
     def sound_detected(self) -> bool:
-        events = self._data.get("getDeviceEvents", {}).get("data", {}).get("eventInfos", [])
-        return any(event.get("eventKey") == "SOUND_DETECTED" for event in events)
+        return self._has_event("SOUND_DETECTED")
 
     @property
     def camera_id(self) -> str:
@@ -475,6 +488,62 @@ class GranarySmartCameraFeeder(Device):  # Inherit directly from Device
         except aiohttp.ClientError as err:
             _LOGGER.error(f"Failed to set sound switch for {self.serial}: {err}")
             raise PetLibroAPIError(f"Error setting sound switch: {err}")
+
+    async def _current_settings(self, keys: tuple[str, ...]) -> dict:
+        """Return fresh values for every key of a settings block.
+
+        The server rejects partial blocks, so the whole block is re-sent.
+        Values are read just before writing so a change made in the app in the
+        meantime is not reverted. getAttributeSetting holds the configured
+        values; realInfo fills in the keys it lacks (cloudVideoRecordSwitch).
+        """
+        attributes = await self.api.device_attribute_settings(self.serial) or {}
+        real_info = await self.api.device_real_info(self.serial) or {}
+        return {
+            key: attributes[key] if attributes.get(key) is not None else real_info.get(key)
+            for key in keys
+        }
+
+    async def _update_settings(self, label: str, keys: tuple[str, ...], update_fn, **changes) -> None:
+        _LOGGER.debug("Setting %s to %s for %s", label, changes, self.serial)
+        try:
+            settings = await self._current_settings(keys)
+            settings.update(changes)
+            await update_fn(self.serial, settings)
+        except (aiohttp.ClientError, PetLibroAPIError) as err:
+            _LOGGER.error("Failed to set %s for %s: %s", label, self.serial, err)
+            raise PetLibroAPIError(f"Error setting {label}: {err}") from err
+        await self.refresh()
+
+    async def set_camera_switch(self, value: bool) -> None:
+        """Turn the camera on or off (same as the camera switch in the app)."""
+        await self._update_settings(
+            "camera switch", self.api.CAMERA_SETTING_KEYS,
+            self.api.update_camera_setting, cameraSwitch=value,
+        )
+
+    async def set_night_vision(self, mode: str) -> None:
+        """Set night vision: AUTOMATIC, OPEN (infrared forced on) or CLOSE (infrared off)."""
+        if mode not in ("AUTOMATIC", "OPEN", "CLOSE"):
+            raise ValueError(f"Invalid night vision mode: {mode}")
+        await self._update_settings(
+            "night vision", self.api.CAMERA_SETTING_KEYS,
+            self.api.update_camera_setting, nightVision=mode,
+        )
+
+    async def set_motion_detection_switch(self, value: bool) -> None:
+        """Turn motion detection on or off."""
+        await self._update_settings(
+            "motion detection", self.api.DETECTION_SETTING_KEYS,
+            self.api.update_detection_setting, motionDetectionSwitch=value,
+        )
+
+    async def set_sound_detection_switch(self, value: bool) -> None:
+        """Turn sound detection on or off."""
+        await self._update_settings(
+            "sound detection", self.api.DETECTION_SETTING_KEYS,
+            self.api.update_detection_setting, soundDetectionSwitch=value,
+        )
 
     @manual_feed_quantity.setter
     def manual_feed_quantity(self, value: float):
