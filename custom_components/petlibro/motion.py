@@ -80,7 +80,7 @@ def normalise(im: Image.Image) -> Image.Image:
 
 def smear_blocks(im: Image.Image) -> int:
     """Count 16x8 blocks that are vertical streaks (rows identical, columns vary) = corrupt decode."""
-    px = list(im.getdata())
+    px = list(im.tobytes())  # mode L: one byte per pixel (getdata() is deprecated in Pillow 13)
     n = 0
     for by in range(0, TH - 8, 8):
         for bx in range(0, TW, 16):
@@ -106,8 +106,8 @@ def zncc_grid(
 ) -> list[list[float]]:
     """Per-cell zero-mean normalised cross-correlation (1 = same structure)."""
     gx_n, gy_n = grid
-    pa = list(a.getdata())
-    pb = list(b.getdata())
+    pa = list(a.tobytes())  # mode L, see smear_blocks()
+    pb = list(b.tobytes())
     x0, y0, x1, y1 = roi
     w = (x1 - x0) // gx_n
     h = (y1 - y0) // gy_n

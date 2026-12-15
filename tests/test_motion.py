@@ -38,7 +38,7 @@ def noisy(im: Image.Image, seed: int, amount: int = 3) -> Image.Image:
     """Same scene with a little sensor noise."""
     rnd = random.Random(seed)
     return Image.frombytes(
-        "L", im.size, bytes(max(0, min(255, p + rnd.randint(-amount, amount))) for p in im.getdata())
+        "L", im.size, bytes(max(0, min(255, p + rnd.randint(-amount, amount))) for p in im.tobytes())
     )
 
 
