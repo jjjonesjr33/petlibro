@@ -175,7 +175,7 @@ class LocalMotionDetector:
     async def async_set_enabled(self, value: bool) -> None:
         if value and self.device.camera_switched_off:
             raise HomeAssistantError(
-                f"The camera of {self.device.name} is switched off. "
+                f"The camera of {self.label} is switched off. "
                 "Turn the camera on before enabling local motion detection."
             )
         await self._async_update(enabled=bool(value))
@@ -195,7 +195,7 @@ class LocalMotionDetector:
         if "enabled" in changes and changes["enabled"] != self.enabled:
             _LOGGER.info(
                 "Local motion detection for %s turned %s",
-                self.device.name, "on" if changes["enabled"] else "off",
+                self.label, "on" if changes["enabled"] else "off",
             )
         self._settings.update(changes)
         self._wake.set()
@@ -208,7 +208,7 @@ class LocalMotionDetector:
         if self.enabled and self.device.camera_switched_off:
             _LOGGER.info(
                 "Camera of %s is switched off: turning local motion detection off",
-                self.device.name,
+                self.label,
             )
             self._settings["enabled"] = False  # at once: refresh() emits several updates
             self._wake.set()
@@ -231,6 +231,11 @@ class LocalMotionDetector:
         if state is None or state.attributes.get(ATTR_RESTORED):
             return None  # registered earlier, but not set up (camera streaming disabled)
         return entity_id
+
+    @property
+    def label(self) -> str:
+        """Name for log and error messages (shared devices can have an empty name)."""
+        return self.device.name or self.device.serial
 
     @property
     def available(self) -> bool:
@@ -256,7 +261,7 @@ class LocalMotionDetector:
             self.last_motion = dt_util.utcnow()
             self._quiet_polls = 0
         if value != self.motion:
-            _LOGGER.info("Local motion %s for %s", "detected" if value else "cleared", self.device.name)
+            _LOGGER.info("Local motion %s for %s", "detected" if value else "cleared", self.label)
         self.motion = value
         self._notify()
 
@@ -302,7 +307,7 @@ class LocalMotionDetector:
             except asyncio.CancelledError:
                 raise
             except Exception:  # noqa: BLE001 - one bad poll must not end the loop
-                _LOGGER.debug("Local motion poll for %s failed", self.device.name, exc_info=True)
+                _LOGGER.debug("Local motion poll for %s failed", self.label, exc_info=True)
                 prev = None
             await self._async_sleep(self.interval - (time.monotonic() - started))
 
@@ -325,14 +330,14 @@ class LocalMotionDetector:
         )
         if not candidate:
             if lighting:
-                _LOGGER.debug("%s: lighting change (%s cells), no candidate", self.device.name, whole_cells)
+                _LOGGER.debug("%s: lighting change (%s cells), no candidate", self.label, whole_cells)
             self._quiet_poll()
             return cur, next_candidate
         self._quiet_polls = 0
         if time.monotonic() < next_candidate:
-            _LOGGER.debug("%s: change (blob %s) during cooldown", self.device.name, blob)
+            _LOGGER.debug("%s: change (blob %s) during cooldown", self.label, blob)
             return cur, next_candidate
-        _LOGGER.debug("%s: candidate, blob %s, %s ROI cells", self.device.name, blob, roi_cells)
+        _LOGGER.debug("%s: candidate, blob %s, %s ROI cells", self.label, blob, roi_cells)
         accepted, _details, _frames = await self._async_confirm(prev, cur, params)
         next_candidate = time.monotonic() + (self.cooldown if accepted else REJECT_COOLDOWN)
         if accepted:
@@ -356,7 +361,7 @@ class LocalMotionDetector:
             motion.decide, before.thumb, [(o, f.thumb) for o, f in zip(offsets, frames)], params
         )
         _LOGGER.debug(
-            "%s: candidate %s, offsets %s, %s", self.device.name,
+            "%s: candidate %s, offsets %s, %s", self.label,
             "accepted" if accepted else "rejected", [round(o, 1) for o in offsets], details,
         )
         return accepted, details, frames
@@ -370,17 +375,17 @@ class LocalMotionDetector:
             try:
                 image = await async_get_image(self.hass, entity_id, timeout=FETCH_TIMEOUT)
             except HomeAssistantError as err:
-                _LOGGER.debug("%s: no still from %s: %s", self.device.name, entity_id, err)
+                _LOGGER.debug("%s: no still from %s: %s", self.label, entity_id, err)
                 return None
             try:
                 frame, smear = await self.hass.async_add_executor_job(_analyse, image.content)
             except (OSError, ValueError) as err:  # not a decodable image
-                _LOGGER.debug("%s: cannot decode still: %s", self.device.name, err)
+                _LOGGER.debug("%s: cannot decode still: %s", self.label, err)
                 return None
             if smear < motion.MotionParams.smear_min_blocks:
                 return frame
             _LOGGER.debug(
-                "%s: corrupt frame (%s smear blocks), retry %s", self.device.name, smear, attempt + 1
+                "%s: corrupt frame (%s smear blocks), retry %s", self.label, smear, attempt + 1
             )
             await asyncio.sleep(SMEAR_RETRY_DELAY)
         return None
