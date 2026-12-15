@@ -16,6 +16,7 @@ class GranarySmartCameraFeeder(Device):  # Inherit directly from Device
         """Initialize the feeder with default values."""
         super().__init__(*args, **kwargs)
         self._manual_feed_quantity = None  # Default to None initially
+        self.local_motion = None  # LocalMotionDetector, set up by local_motion.py
 
     async def refresh(self):
         """Refresh the device data from the API."""
@@ -265,6 +266,12 @@ class GranarySmartCameraFeeder(Device):  # Inherit directly from Device
     def camera_switch(self) -> bool:
         """Return the camera switch state."""
         return bool(self._data.get("realInfo", {}).get("cameraSwitch", False))
+
+    @property
+    def camera_switched_off(self) -> bool:
+        """True only when realInfo explicitly reports the camera switch as off."""
+        value = (self._data.get("realInfo") or {}).get("cameraSwitch")
+        return isinstance(value, (bool, int)) and not value
 
     @property
     def motion_detection_switch(self) -> bool:
