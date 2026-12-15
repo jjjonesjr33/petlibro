@@ -234,15 +234,19 @@ class GranarySmartCameraFeeder(Device):  # Inherit directly from Device
         """Return the current video recording mode."""
         return self._data.get("realInfo", {}).get("videoRecordMode", "unknown")
 
+    def _has_event(self, event_key: str) -> bool:
+        # PetLibroSession.request already unwraps the response's "data" member
+        data = self._data.get("getDeviceEvents")
+        events = (data.get("eventInfos") if isinstance(data, dict) else None) or []
+        return any(isinstance(event, dict) and event.get("eventKey") == event_key for event in events)
+
     @property
     def motion_detected(self) -> bool:
-        events = self._data.get("getDeviceEvents", {}).get("data", {}).get("eventInfos", [])
-        return any(event.get("eventKey") == "MOTION_DETECTED" for event in events)
+        return self._has_event("MOTION_DETECTED")
 
     @property
     def sound_detected(self) -> bool:
-        events = self._data.get("getDeviceEvents", {}).get("data", {}).get("eventInfos", [])
-        return any(event.get("eventKey") == "SOUND_DETECTED" for event in events)
+        return self._has_event("SOUND_DETECTED")
 
     @property
     def camera_id(self) -> str:
