@@ -71,11 +71,11 @@ class PetLibroLocalMotionImageEntity(PetLibroLocalMotionEntity, ImageEntity):
             return None
 
     @callback
-    def async_write_ha_state(self) -> None:
+    def _handle_detector_update(self) -> None:
         if self.detector.latest_snapshot != self._shown:
             self._shown = self.detector.latest_snapshot
             self.async_update_token()  # new URL, so browsers do not show a cached image
-        super().async_write_ha_state()
+        super()._handle_detector_update()
 
 
 LOCAL_MOTION_IMAGE = PetLibroImageEntityDescription[GranarySmartCameraFeeder](
