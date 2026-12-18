@@ -84,6 +84,41 @@ class PolarWetFoodFeeder(Device):
         plan_entries = wet_plan.get("plan", [])
         return bool(plan_entries)
 
+    # Wet plan entry states as the PETLIBRO app shows them (observed: 1 upcoming, 6 completed).
+    WET_MEAL_STATES = {1: "upcoming", 6: "completed"}
+
+    @property
+    def wet_meals(self) -> list:
+        """Every meal in the wet feeding plan for its execution day: label, window, plate and status."""
+        out = []
+        for entry in (self._data.get("wetFeedingPlan") or {}).get("plan", []) or []:
+            if not isinstance(entry, dict):
+                continue
+            start = str(entry.get("executionStartTime") or "")
+            end = str(entry.get("executionEndTime") or "")
+            out.append({
+                "label": entry.get("label"),
+                "day": entry.get("executionDay"),
+                "start": start[11:16] or entry.get("executionTime"),
+                "end": end[11:16] or None,
+                "plate": entry.get("plate"),
+                "status": self.WET_MEAL_STATES.get(entry.get("state"), "unknown"),
+                "state_code": entry.get("state"),
+            })
+        return out
+
+    @property
+    def today_eating_times(self) -> int | None:
+        """Today's feeder visits (the app's "Today's feeder visits")."""
+        value = (self._data.get("grainStatus") or {}).get("todayEatingTimes")
+        return value if isinstance(value, int) else None
+
+    @property
+    def today_eating_seconds(self) -> int | None:
+        """Today's eating duration in seconds (the app's "Today's eating duration")."""
+        value = (self._data.get("grainStatus") or {}).get("petEatingTime")
+        return value if isinstance(value, int) else None
+
     @property
     def food_low(self) -> bool:
         return not bool(self._data.get("surplusGrain", True))  # Surplus grain available

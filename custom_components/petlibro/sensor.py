@@ -285,6 +285,14 @@ class PetLibroSensorEntity(PetLibroEntity[_DeviceT], SensorEntity):
                     unit.symbol: VolumeConverter.convert(getattr(self.device, key, 0), UnitOfVolume.MILLILITERS, unit.symbol)
                     for unit in VALID_UNIT_TYPES[API.WATER_UNIT] if unit
                 }
+        if self.key == "next_feeding_day" and isinstance(self.device, PolarWetFoodFeeder):
+            # The whole wet-food meal plan and today's eating stats (the PETLIBRO app's "Meal schedule"
+            # and "Today's feeder visits / eating duration"), which the device already fetches.
+            return {
+                "meals": self.device.wet_meals,
+                "visits_today": self.device.today_eating_times,
+                "eating_seconds_today": self.device.today_eating_seconds,
+            }
         if self.key == "wifi_ssid" and (
             isinstance(self.device, GranarySmartCameraFeeder)
             or getattr(self.device, "camera_auth_info", None) is not None
