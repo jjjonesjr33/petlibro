@@ -238,6 +238,12 @@ class DockstreamSmartRFIDFountain(Device):
         except aiohttp.ClientError as err:
             _LOGGER.error(f"Failed to trigger filter reset for {self.serial}: {err}")
             raise PetLibroAPIError(f"Error triggering filter reset: {err}")
+
+    async def calibrate_weight(self) -> None:
+        """Zero the scale. The water tank must be off the base."""
+        _LOGGER.debug(f"Calibrating weight sensor for {self.serial}")
+        await self.api.set_weight_tare(self.serial)
+        await self.refresh()  # Refresh the state after the action
     
     @property
     def use_water_interval(self) -> int:

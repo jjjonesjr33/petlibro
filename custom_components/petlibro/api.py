@@ -1447,6 +1447,26 @@ class PetLibroAPI:
         _LOGGER.debug(f"Filter reset set successfully, response data: {response}")
         return response
 
+    async def set_weight_tare(self, serial: str) -> JSON:
+        """Zero the scale of a fountain. The water tank must be off the base."""
+        _LOGGER.debug(f"Triggering weight calibration for device with serial: {serial}")
+
+        try:
+            response = await self.session.post("/device/device/weighingPeeling", json={
+                "deviceSn": serial,
+                "requestId": str(uuid.uuid4()).replace("-", ""),
+                "timeout": 5000
+            })
+        except PetLibroAPIError as err:
+            _LOGGER.error(f"Failed to trigger weight calibration: {err}")
+            raise
+        except aiohttp.ClientError as err:
+            _LOGGER.error(f"Failed to trigger weight calibration for device {serial}: {err}")
+            raise PetLibroAPIError(f"Error triggering weight calibration: {err}")
+
+        _LOGGER.debug(f"Weight calibration triggered successfully, response data: {response}")
+        return response
+
     async def set_manual_lid_open(self, serial: str):
         """Trigger manual lid opening for a specific device."""
         await self.session.post("/device/device/doorStateChange", json={

@@ -450,6 +450,12 @@ Set low water threshold.
 
 **Request:** `{"deviceSn": "<sn>", "lowWater": 650}`
 
+### POST /device/device/weighingPeeling
+
+Zero the scale (weight calibration). The water tank must be off the base. Confirmed on the Dockstream RFID Smart Fountain (PLWF305).
+
+**Request:** `{"deviceSn": "<sn>", "requestId": "<uuid>", "timeout": 5000}`
+
 ## Litter Box Endpoints
 
 ### POST /device/device/execCmdService
