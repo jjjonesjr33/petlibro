@@ -690,6 +690,13 @@ DEVICE_BUTTON_MAP: dict[type[Device], list[PetLibroButtonEntityDescription]] = {
     ],
     DockstreamSmartRFIDFountain: [
         PetLibroButtonEntityDescription[DockstreamSmartRFIDFountain](
+            key="calibrate_weight",
+            translation_key="calibrate_weight",
+            icon="mdi:scale",
+            set_fn=lambda device: device.calibrate_weight(),
+            name="Calibrate Weight Sensor"
+        ),
+        PetLibroButtonEntityDescription[DockstreamSmartRFIDFountain](
             key="light_on",
             translation_key="light_on",
             set_fn=lambda device: device.set_light_on(),
