@@ -1247,34 +1247,35 @@ class PetLibroAPI:
             _LOGGER.error(f"Failed to set display text for device {serial}: {e}")
             raise
 
-    async def set_manual_feed(self, serial: str, feed_value=1) -> JSON: # Provide a default argument for the feed value just in case this works differently with other feeders
-        """Trigger manual feeding for a specific device."""
+    async def set_manual_feed(self, serial: str, feed_value=1, bowls: list[str] | None = None) -> JSON: # Provide a default argument for the feed value just in case this works differently with other feeders
+        """Trigger manual feeding for a specific device.
+
+        bowls: optional list of bowls to dispense into ("left" and/or "right").
+        Dual-bowl devices (e.g. Granary 2 Vision in DOUBLE_BOWL mode) ignore
+        grainNum on /device/device/manualFeeding and require the per-bowl
+        amounts leftGrainNum / rightGrainNum instead.
+        """
         _LOGGER.debug(f"Triggering manual feeding for device with serial: {serial}")
         try:
             # Generate a dynamic request ID for the manual feeding
             request_id = str(uuid.uuid4()).replace("-", "")
 
-            # Send the POST request to trigger manual feeding
-            response = await self.session.post("/device/device/manualFeeding", json={
+            payload = {
                 "deviceSn": serial,
                 "grainNum": int(feed_value),  # Number of grains dispensed, make sure it's an integer and not a float
-                "requestId": request_id  # Use dynamic request ID
-            })
+                "requestId": request_id,  # Use dynamic request ID
+            }
+            if bowls:
+                # Dual-bowl models need per-bowl amounts; grainNum alone is silently ignored.
+                payload["leftGrainNum"] = int(feed_value) if "left" in bowls else 0
+                payload["rightGrainNum"] = int(feed_value) if "right" in bowls else 0
 
-            # Check if response is already parsed (since response is an integer here)
-            if isinstance(response, int):
-                _LOGGER.debug(f"Manual feeding successful, returned code: {response}")
-                return response
-            
-            # If response is a dictionary (JSON), handle it
-            response_data = await response.json()
-            _LOGGER.debug(f"Manual feeding response data: {response_data}")
-            
-            # Check if the response indicates success
-            if response.status != 200 or response_data.get("code") != 0:
-                raise PetLibroAPIError(f"Failed to trigger manual feeding: {response_data.get('msg')}")
-
-            return response_data
+            # Send the POST request to trigger manual feeding.
+            # session.post() already returns the parsed JSON payload and raises
+            # PetLibroAPIError on non-zero codes, so it can be returned directly.
+            response = await self.session.post("/device/device/manualFeeding", json=payload)
+            _LOGGER.debug(f"Manual feeding successful, response data: {response}")
+            return response
 
         except aiohttp.ClientError as err:
             _LOGGER.error(f"Failed to trigger manual feeding for device {serial}: {err}")
