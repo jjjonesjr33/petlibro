@@ -244,3 +244,20 @@ class Granary2VisionFeeder(GranarySmartCameraFeeder):
         except aiohttp.ClientError as err:
             _LOGGER.error(f"Failed to enable Plan feeding mode for {self.serial}: {err}")
             raise PetLibroAPIError(f"Error enabling Plan feeding mode: {err}")
+
+    async def set_manual_feed(self) -> None:
+        """Trigger manual feeding, dispensing into both bowls in dual-bowl mode.
+
+        On dual-bowl devices grainNum alone is silently ignored by
+        /device/device/manualFeeding, so the per-bowl amounts
+        leftGrainNum/rightGrainNum have to be sent as well.
+        """
+        _LOGGER.debug(f"Triggering manual feed for {self.serial}")
+        try:
+            feed_quantity = getattr(self, "manual_feed_quantity", 1)  # Default to 1 if not set
+            bowls = ["left", "right"] if self.supports_dual_bowl else None
+            await self.api.set_manual_feed(self.serial, feed_quantity, bowls=bowls)
+            await self.refresh()  # Refresh the state after the action
+        except aiohttp.ClientError as err:
+            _LOGGER.error(f"Failed to trigger manual feed for {self.serial}: {err}")
+            raise PetLibroAPIError(f"Error triggering manual feed: {err}")
